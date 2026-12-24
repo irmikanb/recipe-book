@@ -26,6 +26,11 @@ main:not(.grid) summary{align-items:start;min-height:0}
 main:not(.grid) summary img{height:clamp(84px,22vw,112px)}
 main:not(.grid) summary div{min-width:0;overflow-wrap:anywhere}
 main:not(.grid) summary :is(section,aside):empty{display:none}
+.bookbar>div{padding:4px 8px;gap:3px;flex-wrap:wrap}
+.bookbar button:not(:first-child):not([aria-label]){font-size:14px;padding:0 7px;font-weight:600}
+.bookbar button:last-child{color:#a03930}
+@media(max-width:410px){.bookbar button:not([aria-label]){font-size:13px!important;padding:0 3px!important}.bookbar button{min-width:36px}}
+.serves button{min-height:40px;min-width:40px}
 </style><div id="warn"></div><script async src="https://accounts.google.com/gsi/client"></script><div id="sync" role="status" style="font-size:13px;padding:8px;text-align:center;background:#edf3e9">Местная книга · Вход через Google в «Моя кухня»</div><div id="root"></div><footer></footer><dialog></dialog><script>
 const seed={"recipes": []};
 const paths={hand:'M7 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-13 4l-4-6q0-3 3-1l2 2z',fire:'M12 2c2 6-5 7-3 12 2-1 4-2 5-6 10 10-1 18-8 12C-1 13 10 8 12 2z',ready:'M3 3v6q3 4 6 0V3M6 3v18M21 3q-5 2-5 10h5m0-10v18M12 7a5 5 0 0 1 3 1M9 17q3 2 7-1',cold:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',moon:'M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z'}
@@ -60,14 +65,14 @@ saved.onsuccess=()=>{
  if(v?.uid&&v.book?.recipes){localBook=B;B=v.book;drive={uid:v.uid,email:v.email,file:v.file,key:v.key};dirty=v.pending;expired=true;offlineStatus()}
  start()
 }}}}catch{warn();start()}
-function go(i){term='';editing=false;page=i;arch=false;stock=false;wanted=[];q=cat=filter='';draw();scrollTo(0,0)}
+function go(i){term='';editing=false;page=i;arch=false;stock=false;wanted=[];q=cat=filter=portionFilter='';draw();scrollTo(0,0)}
 function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+click+'">'+t+'</button>'}
 function draw(){
 $('footer').innerHTML=tabs.map((x,i)=>btn(svg(['book','ice','fav','me'][i])+'<br>'+x,'go('+i+')',page===i)).join('')
 $('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" onclick="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
-if(page===3&&!arch){$('#body').innerHTML=cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Резервная копия</h2><p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label>';return}
+if(page===3&&!arch){$('#body').innerHTML=cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Порции</h2><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><h2>Резервная копия</h2><p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label>';return}
 if(page===1)fridge()
-$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!B.grid)+btn(svg('grid'),'view(true)',B.grid)+'</div><div class=row><strong id=count></strong><button onclick="legend()">Как читать время?</button></div><main></main>'
+$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!B.grid)+btn(svg('grid'),'view(true)',B.grid)+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong><button onclick="legend()">Как читать время?</button></div><main></main>'
 results()}
 function view(g){B.grid=g;persist();draw()}
 function pop(title,s){dlg.innerHTML='<div class=row><b>'+esc(title)+'</b><button onclick="dlg.close()">Закрыть</button></div>'+s;dlg.scrollTop=0;if(!dlg.open)dlg.showModal()}
@@ -105,6 +110,8 @@ function results(){
 let list=[]
 B.recipes.forEach((r,i)=>{
 const t=norm(r.steps+' '+r.temperature+' '+r.time),a=foods(r),c=r.category,main=['Мясо','Птица','Овощи','Салаты','Рыба и морепродукты','Гарниры'].includes(c)
+const size=baseOf(r)||hint(r)
+if(![true,size===1,size===2,size===4,size>0&&![1,2,4].includes(size),!baseOf(r),!!hint(r)][+portionFilter])return
 if(!!r.hidden!==arch||page===2&&!r.fav||cat&&c!==cat||!norm([r.title,c,r.original,...a].join(' ')).includes(norm(q)))return
 if(filter&&![c==='Завтраки',main||c==='Супы',main||c==='Закуски',r.total>0&&r.total<=15,r.total>0&&r.total<=30,/ноч|вечер/.test(t),/духов|конвек|°c/.test(t)&&!t.includes('аэрогрил'),/контейнер|на ночь|на три порции/.test(t),r.done,/смузи|напиток|коктейль|чиа-пудинг/.test(norm(r.title))&&!/обжар|запек/.test(t)][filters.indexOf(filter)])return
 if(page===1&&(!wanted.every(x=>a.includes(x))||(!wanted.length&&!a.some(x=>B.stock.includes(x)))))return
@@ -114,9 +121,10 @@ if(page===1)list.sort((a,b)=>a.miss.length-b.miss.length)
 $('#count').textContent='Найдено · '+list.length
 $('main').className=B.grid?'grid':''
 $('main').innerHTML=list.map(({r,i,miss})=>{
-let n=r.nutrition?.[0],nutrition=n?[esc(n.basis),esc(n.kcal)+' ккал','Б '+esc(n.proteinG)+' г','Ж '+esc(n.fatG)+' г','У '+esc(n.carbsG)+' г'].join(' · '):''
+let n=r.nutrition?.[0],nutrition=n?(r.nutritionReview?'До правок · ':'')+[esc(n.basis),esc(n.kcal)+' ккал','Б '+esc(n.proteinG)+' г','Ж '+esc(n.fatG)+' г','У '+esc(n.carbsG)+' г'].join(' · '):''
 let night=/ноч|вечер/i.test(r.time+' '+r.steps)&&!r.total,tm=r.clock||[]
 let time=icon('hand',esc(tm[0]||'—'))+(night?icon('moon','ночь'):tm[1]?icon('fire',esc(tm[1])):r.time&&!/не указан/i.test(r.time)&&!r.total?'<span>◷ '+esc(r.time)+'</span>':'')+icon('ready',r.total?'≈'+Number(r.total)+' мин':night?'после ночи':'?')
+time+='<span>'+portionLabel(r)+'</span>'
 return '<details open><summary onclick="show('+i+');return false">'+(/^data:image\/(webp|jpeg|png);base64,/.test(r.img)?'<img loading=lazy src="'+esc(r.img)+'" alt="">':svg('book'))+'<div><b>'+esc(r.title)+'</b><section>'+time+'</section><aside>'+nutrition+'</aside>'+(page===1?'<div class=tag>'+(miss.length?'Проверьте · '+esc(miss.join(', ')):'Все распознанные продукты есть')+'</div>':'')+'</div></summary><button class=heart aria-label="Избранное" onclick="favorite('+i+')">'+(r.fav?'♥':'♡')+'</button>'+'</details>'
 }).join('')||'<p class=empty>Здесь пока нет блюд. Проверьте выбор продуктов и фильтры.</p>'}
 function favorite(i){let r=B.recipes[i];r.fav=!r.fav;persist();results()}
@@ -141,32 +149,95 @@ function show(i){
  dlg.setAttribute('closedby','none')
  dlg.setAttribute('aria-label','Рецепт')
 let r=B.recipes[i],a=esc
-dlg.innerHTML='<div class="bookbar"><div><button onclick="history.back()">← Назад</button><button aria-label="Избранное" aria-pressed="'+!!r.fav+'" onclick="favorite('+i+');this.textContent=B.recipes['+i+'].fav?\'♥\':\'♡\';this.setAttribute(\'aria-pressed\',!!B.recipes['+i+'].fav)">'+(r.fav?'♥':'♡')+'</button><button aria-label="Действия" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">⋮</button><aside hidden>'+btn('Изменить','edit('+i+')')+btn(svg('hide')+(r.hidden?' Вернуть':' Скрыть'),'change('+i+',1)')+btn('Удалить','change('+i+',2)')+'</aside></div></div><div class="spread"><section>'+(/^data:image\/(webp|jpeg|png);base64,/.test(r.img)?'<img src="'+a(r.img)+'">':'')+'<h1>'+a(r.title)+'</h1>'+(/^https:\/\//.test(r.url)?'<a href="'+a(r.url)+'" target=_blank rel=noopener>Источник ↗</a>':'')+'<p>'+a(r.category)+' · '+a(r.status)+'</p><p>'+a(r.time)+' · '+a(r.temperature)+'</p>'+ (r.nutrition||[]).map(n=>'<p>'+a(n.basis)+' · '+a(n.kcal)+' ккал · Б '+a(n.proteinG)+' г · Ж '+a(n.fatG)+' г · У '+a(n.carbsG)+' г<br>'+a(n.source)+' '+a(n.note)+'</p>').join('')+'</section><section><h2>Ингредиенты</h2><nav>'+btn('Оригинал','port('+i+',0)')+btn('На 1','port('+i+',1)')+btn('На 4','port('+i+',4)')+'</nav><div id=amount></div><h2>Приготовление</h2><div class=pre>'+a(r.steps)+'</div><p>'+a(r.tips)+'</p>'+'<nav>'+btn(r.done?'✓ Уже готовила':'Отметить приготовленным','change('+i+',0)')+'</nav><label>Мои заметки<textarea id=note>'+a(r.note)+'</textarea></label></section></div>'
+dlg.innerHTML='<div class="bookbar"><div><button onclick="history.back()">← Назад</button><button aria-label="Избранное" aria-pressed="'+!!r.fav+'" onclick="favorite('+i+');this.textContent=B.recipes['+i+'].fav?\'♥\':\'♡\';this.setAttribute(\'aria-pressed\',!!B.recipes['+i+'].fav)">'+(r.fav?'♥':'♡')+'</button>'+btn('Изменить','edit('+i+')')+btn(r.hidden?'Вернуть':'Скрыть','change('+i+',1)')+btn('Удалить','change('+i+',2)')+'</div></div><div class="spread"><section>'+(/^data:image\/(webp|jpeg|png);base64,/.test(r.img)?'<img src="'+a(r.img)+'">':'')+'<h1>'+a(r.title)+'</h1>'+(/^https:\/\//.test(r.url)?'<a href="'+a(r.url)+'" target=_blank rel=noopener>Источник ↗</a>':'')+'<p>'+a(r.category)+' · '+a(baseOf(r)?(r.status||'').replace(/\.? Порции неизвестны/i,''):r.status)+'</p><p>'+a(r.time)+' · '+a(r.temperature)+'</p>'+(r.nutritionReview?'<p>КБЖУ до правок. Требуют проверки.</p>':'')+ (r.nutrition||[]).map(n=>'<p>'+a(n.basis)+' · '+a(n.kcal)+' ккал · Б '+a(n.proteinG)+' г · Ж '+a(n.fatG)+' г · У '+a(n.carbsG)+' г<br>'+a(n.source)+' '+a(n.note)+'</p>').join('')+'</section><section><h2>Ингредиенты</h2><div id=serves></div><div id=amount></div><h2>Приготовление</h2><div class=pre>'+a(r.steps)+'</div><p>'+a(r.tips)+'</p>'+'<nav>'+btn(r.done?'✓ Уже готовила':'Отметить приготовленным','change('+i+',0)')+'</nav><label>Мои заметки<textarea id=note>'+a(r.note)+'</textarea></label></section></div>'
 dlg.showModal();dlg.scrollTop=0
-dlg.querySelector('.spread').onclick=()=>dlg.querySelector('aside').hidden=true
-$('#note').oninput=e=>{r.note=e.target.value;persist()};port(i,0)}
+
+$('#note').oninput=e=>{r.note=e.target.value;persist()};port(i,baseOf(r)?4:0)}
+let portionFilter=''
+function baseOf(r){
+ if(Number.isInteger(+r.base)&&+r.base>0)return +r.base
+ const line=r.original.split('\n')[0].trim()
+ if(/^На 1 (и 4 порции соответственно|порцию, кроме яблок)$/i.test(line))return r.one&&!r.one.startsWith('Не пересчитано')?1:0
+ return +(line.match(/^На (\d+) порци[юий]$/i)?.[1]||0)
+}
+function hint(r){return !baseOf(r)&&Number.isInteger(r.portionHint)&&r.portionHint>0?r.portionHint:0}
+function portionLabel(r){
+ const n=baseOf(r)||hint(r)
+ if(!r.base&&n===1&&r.original.startsWith('На 1 и 4 порции'))return 'На 1 и 4 порции'
+ return n?'Порций '+(hint(r)?'≈ ':'')+n:'Порции не указаны'
+}
+async function importHints(el){
+ const book=B
+ try{
+ const map=JSON.parse(await el.files[0].text()).portionHints
+ if(!map)throw Error()
+ const changes=[]
+ for(const r of book.recipes){
+ if(baseOf(r)||hint(r))continue
+ const key=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(r.title+'\n'+r.original))
+ const n=map[Array.from(new Uint8Array(key),b=>b.toString(16).padStart(2,'0')).join('')]
+ if(Number.isInteger(n)&&n>0&&n<=100)changes.push([r,n])
+ }
+ if(book!==B)return
+ if(!changes.length)return alert('Новых совпадений нет.')
+ if(confirm('Добавить примерное число порций для '+changes.length+' рецептов? Исходный состав не изменится.')){
+ for(const [r,n] of changes)r.portionHint=n
+ persist();go(0)
+ }
+ }catch{alert('Выберите файл подсказок portions.json.')}finally{el.value=''}
+}
+function confirmSize(i){
+ const r=B.recipes[i],value=prompt('На сколько порций дан исходный состав?',hint(r)||'')
+ if(!value)return
+ if(!Number.isInteger(+value)||+value<1)return alert('Укажите целое число от 1.')
+ r.base=+value;persist();results();port(i,4)
+}
+function scaleLine(line,ratio){
+ const l=line.trim()
+ if(!l||/^порции не указаны$|^на \d+ порци[июй]$/i.test(l))return ''
+ if(ratio===1)return l
+ const mark='• '+l
+ if(/по вкусу|не указано/i.test(l))return mark
+ const m=l.match(/^(.*?)(\d+(?:[.,]\d+|\/\d+)?)\s*(грамм(?:а|ов)?|гр|г|мл|шт|кг|л|ст\.?\s*л|ч\.?\s*л|яйц[ао]|яиц|пачки|зубчика|горсть)(\.?)(?=\s|$)(.*)$/i)
+ if(!m||m[1].includes('— от ')||/[\d/–]/.test((m[1]+m[5]).replace(/\d+(?:[.,]\d+)?%/g,''))||/\d\s*[-–]/.test(m[1]))return mark
+ const [v,w=1]=m[2].replace(',','.').split('/')
+ if(!+w)return mark
+ return m[1]+String(+(v/w*ratio).toFixed(3)).replace('.',',')+' '+m[3]+m[4]+m[5]
+}
 function port(i,n){
-let r=B.recipes[i],text=r.original,msg=''
-if(n){
-let known=n===1?r.one:r.four
-if(known&&!known.startsWith('Не пересчитано'))text=known
-else if(r.base>0){msg='Пересчёт по вашему выходу. Строки со знаком • оставлены как в оригинале.'
-text=text.split('\n').map(l=>{
-if(/порци/i.test(l))return ''
-const m=l.match(/^(.*?)(\d+(?:[.,]\d+|\/\d+)?)\s*(г|гр|мл|шт|кг|л|ст\.? л|ч\.? л)\.?$/i)
-if(!m||/\d|вкусу/.test(m[1].replace(/\d+([,.]\d+)?%/g,'')))return '• '+l
-let [v,w=1]=m[2].replace(',','.').split('/');return +w?m[1]+Number((v/w*n/r.base).toFixed(4))+' '+m[3]:'• '+l}).filter(Boolean).join('\n')
-}else msg='Пересчёт недоступен. Ниже исходный состав. В редакторе можно указать выход.'}
-$('#amount').innerHTML='<b>'+(n&&!msg?'Порций · '+n:msg||'Исходный состав')+'</b>'+text.split('\n').map(x=>'<label><input type=checkbox> '+esc(x)+'</label>').join('')}
+ const r=B.recipes[i],base=baseOf(r)
+ let text=r.original,msg='Исходный состав'
+ const control=(label,v)=>btn(label,'port('+i+','+v+')',v===n)
+ $('#serves').innerHTML='<p>'+portionLabel(r)+(hint(r)?' · подтвердите для пересчёта':'')+'</p><nav class=serves>'+(base?control('Оригинал',0)+control('На 1',1)+control('На 4',4)+control('−',Math.max(1,(n||base)-1))+'<span>'+ (n||base)+'</span>'+control('+',(n||base)+1):btn('Уточнить порции','confirmSize('+i+')'))+'</nav>'
+ if(n&&base){
+ const saved=n===1?r.one:n===4?r.four:null
+ if(saved&&!saved.startsWith('Не пересчитано'))text=saved
+ else{
+ const dual=/^На 1 (и 4 порции|порцию, кроме яблок)/i.test(text)
+ if(dual&&r.one)text=r.one
+ text=text.split('\n').map(l=>scaleLine(l,n/base)).filter(Boolean).join('\n')
+ }
+ msg='Порций · '+n+(text.includes('•')?' · Строки с • без пересчёта':'')
+ }
+ $('#amount').innerHTML='<b>'+msg+'</b>'+text.split('\n').filter(l=>!base||!/^Порции не указаны$/i.test(l.trim())).map(x=>'<label><input type=checkbox> '+esc(x)+'</label>').join('')
+}
 function change(i,k){let r=B.recipes[i];if(k===2){if(!confirm('Удалить рецепт без возможности отмены?'))return;B.recipes.splice(i,1)}else if(k)r.hidden=!r.hidden;else r.done=!r.done;persist();dlg.close();draw()}
 function edit(i){
 if(reading){dlg.classList.remove('reader');dlg.removeAttribute('closedby')}
 let r=B.recipes[i]||{}
-pop(i<0?'Новый рецепт':'Изменить рецепт','<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn onclick="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Ваш выход в порциях, только если известен',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
+pop(i<0?'Новый рецепт':'Изменить рецепт','<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn onclick="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Порций в исходном рецепте, если известно',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
 $('#editor').onsubmit=async e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target)),file=$('#pic').files[0]
 if(file){let img=await createImageBitmap(file),canvas=document.createElement('canvas'),s=Math.min(1,600/Math.max(img.width,img.height));canvas.width=img.width*s;canvas.height=img.height*s;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);data.img=canvas.toDataURL('image/webp',.8)}
-if(data.original!==r.original||data.base!= (r.base??'')){data.one=data.four=null;data.status='Своя запись';data.nutrition=[];if(i>=0&&!confirm('Изменение состава или выхода сбросит старые пересчёты и КБЖУ. Продолжить?'))return}
-if(data.steps!==r.steps||data.time!==r.time)data.clock=null
+if(i>=0&&(data.original!==r.original||data.base!=(r.base??''))){
+ if(data.original!==r.original){
+ if(r.nutrition?.length)data.nutritionReview=true
+ data.status='Своя запись'
+ data.portionHint=null
+ }
+ if(data.original!==r.original||(+data.base&&+data.base!==baseOf(r))){
+ data.one=data.four=null
+ }
+}
 if(i<0)B.recipes.unshift(data);else Object.assign(r,data);persist();dlg.close();if(reading)draw();else go(0)}}
 function parseText(){let lines=$('#paste').value.trim().split(/\n+/),f=$('#editor').elements;f.title.value=lines.shift()||'';let parts=lines.join('\n').split(/(?:способ приготовления|приготовление|готовим|инструкция)\s*:?/i);f.original.value=parts.shift().replace(/(ингредиенты|состав)\s*:?/i,'').trim();f.steps.value=parts.join('\n').trim();f.title.focus()}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(B)],{type:'application/json'}));a.download='MyRecipes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -289,4 +360,5 @@ function leaveBook(){
 }
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 </script></html>
+
 
