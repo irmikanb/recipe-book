@@ -57,7 +57,7 @@ let term='',editing=false
 const tabs=['Рецепты','Холодильник','Избранное','Моя кухня'],cats='Завтраки|Салаты|Закуски|Супы|Мясо|Птица|Рыба и морепродукты|Овощи|Гарниры|Выпечка|Десерты|Соусы|Прочее'.split('|')
 function persist(){if(drive)return scheduleBook();if(!db)return;let t=db.transaction('b','readwrite');t.objectStore('b').put(B,'state');t.onabort=warn}
 function warn(){$('#warn').textContent='Хранение недоступно. Скачайте резервную копию перед выходом.'}
-function start(){B.stock??=[];B.custom??=[];draw()}
+function start(){B.stock??=[];B.custom??=[];draw();checkCode()}
 try{let req=indexedDB.open(seed.recipes.length?'private158':'cookbook',1);req.onupgradeneeded=()=>req.result.createObjectStore('b');req.onerror=()=>{warn();start()};req.onsuccess=()=>{db=req.result;let r=db.transaction('b').objectStore('b').get('state');r.onsuccess=()=>{B=r.result||seed;const saved=db.transaction('b').objectStore('b').get('remember')
 saved.onerror=start
 saved.onsuccess=()=>{
@@ -70,7 +70,7 @@ function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" onclick=
 function draw(){
 $('footer').innerHTML=tabs.map((x,i)=>btn(svg(['book','ice','fav','me'][i])+'<br>'+x,'go('+i+')',page===i)).join('')
 $('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" onclick="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
-if(page===3&&!arch){$('#body').innerHTML=cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Порции</h2><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><h2>Резервная копия</h2><p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label>';return}
+if(page===3&&!arch){$('#body').innerHTML=cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><h2>Резервная копия</h2><p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label>';return}
 if(page===1)fridge()
 $('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!B.grid)+btn(svg('grid'),'view(true)',B.grid)+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong><button onclick="legend()">Как читать время?</button></div><main></main>'
 results()}
@@ -166,10 +166,36 @@ function portionLabel(r){
  if(!r.base&&n===1&&r.original.startsWith('На 1 и 4 порции'))return 'На 1 и 4 порции'
  return n?'Порций '+(hint(r)?'≈ ':'')+n:'Порции не указаны'
 }
-async function importHints(el){
+let pendingCode=''
+function checkCode(){
+ if(!location.hash.startsWith('#p='))return
+ pendingCode=location.hash.slice(3)
+ history.replaceState(history.state,'',location.pathname+location.search)
+ if(B.recipes.length)importCode(pendingCode)
+ else{go(3);alert('Откройте книгу с рецептами и нажмите «Ввести код подсказок». Код уже вставлен.')}
+}
+addEventListener('hashchange',checkCode)
+async function fingerprint(text){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function importCode(code){
+ code=(code||prompt('Вставьте код подсказок',pendingCode)||'').trim().toLowerCase()
+ if(!code)return
+ const book=B
+ const [check,values]=code.split('-')
+ const mismatch=()=>alert('Код не совпадает с этой книгой. Проверьте аккаунт и состав рецептов. Ничего не изменено.')
+ if(!/^[a-f0-9]{16}-[a-f0-9]+$/.test(code)||values.length!==book.recipes.length)return mismatch()
+ const keys=(await Promise.all(book.recipes.map(r=>fingerprint(r.title+'\n'+r.original)))).sort()
+ if(book!==B||!(await fingerprint(keys.join('')+values)).startsWith(check))return mismatch()
+ if(book!==B)return
+ const map=Object.fromEntries(keys.map((k,i)=>[k,parseInt(values[i],16)]))
+ await importHints(null,map)
+}
+async function importHints(el,provided){
  const book=B
  try{
- const map=JSON.parse(await el.files[0].text()).portionHints
+ const map=provided||JSON.parse(await el.files[0].text()).portionHints
  if(!map)throw Error()
  const changes=[]
  for(const r of book.recipes){
@@ -184,7 +210,7 @@ async function importHints(el){
  for(const [r,n] of changes)r.portionHint=n
  persist();go(0)
  }
- }catch{alert('Выберите файл подсказок portions.json.')}finally{el.value=''}
+ }catch{alert('Выберите файл подсказок portions.json.')}finally{if(el)el.value=''}
 }
 function confirmSize(i){
  const r=B.recipes[i],value=prompt('На сколько порций дан исходный состав?',hint(r)||'')
