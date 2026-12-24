@@ -45,7 +45,13 @@ const tabs=['Рецепты','Холодильник','Избранное','Мо
 function persist(){if(drive)return scheduleBook();if(!db)return;let t=db.transaction('b','readwrite');t.objectStore('b').put(B,'state');t.onabort=warn}
 function warn(){$('#warn').textContent='Хранение недоступно. Скачайте резервную копию перед выходом.'}
 function start(){B.stock??=[];B.custom??=[];draw()}
-try{let req=indexedDB.open(seed.recipes.length?'private158':'cookbook',1);req.onupgradeneeded=()=>req.result.createObjectStore('b');req.onerror=()=>{warn();start()};req.onsuccess=()=>{db=req.result;let r=db.transaction('b').objectStore('b').get('state');r.onsuccess=()=>{B=r.result||seed;start()}}}catch{warn();start()}
+try{let req=indexedDB.open(seed.recipes.length?'private158':'cookbook',1);req.onupgradeneeded=()=>req.result.createObjectStore('b');req.onerror=()=>{warn();start()};req.onsuccess=()=>{db=req.result;let r=db.transaction('b').objectStore('b').get('state');r.onsuccess=()=>{B=r.result||seed;const saved=db.transaction('b').objectStore('b').get('remember')
+saved.onerror=start
+saved.onsuccess=()=>{
+ const v=saved.result
+ if(v?.uid&&v.book?.recipes){localBook=B;B=v.book;drive={uid:v.uid,email:v.email,file:v.file,key:v.key};dirty=v.pending;expired=true;offlineStatus()}
+ start()
+}}}}catch{warn();start()}
 function go(i){term='';editing=false;page=i;arch=false;stock=false;wanted=[];q=cat=filter='';draw();scrollTo(0,0)}
 function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+click+'">'+t+'</button>'}
 function draw(){
@@ -160,16 +166,38 @@ async function restore(el){const session=drive;try{let b=JSON.parse(await el.fil
 let drive=null,localBook,busy=false,dirty=0,timer,expired=false
 const scope='https://www.googleapis.com/auth/drive.file'
 function statusBook(s){$('#sync').textContent=s}
+function offlineStatus(){
+ statusBook('Копия на устройстве · '+(dirty?'Есть изменения. ':'')+'Для синхронизации продлите доступ в «Моя кухня».')
+}
+function cacheBook(first=false,remove=false){
+ if(!drive?.key)return
+ const {key,uid,email,file}=drive
+ const fail=()=>statusBook('Не удалось обновить копию на устройстве. Проверьте память браузера.')
+ try{
+ const t=db.transaction('b','readwrite'), store=t.objectStore('b')
+ t.onabort=fail
+ const value=remove?null:{key,uid,email,file,book:structuredClone(B),pending:dirty}
+ const request=store.get('remember')
+ request.onsuccess=()=>{
+ if(first||request.result?.key===key){
+ if(remove)store.delete('remember')
+ else store.put(value,'remember')
+ }else if(!remove)statusBook('Книга открыта в другой вкладке. Скачайте JSON.')
+ }
+ }catch{fail()}
+}
 function cloudPanel(){
- return drive?'<p>'+esc(drive.email)+' · Google Диск</p><nav>'+btn(expired?'Продлить доступ':'Синхронизировать','syncBook()',1)+btn('Выйти','leaveBook()')+'</nav>':'<p>Сейчас открыта местная книга. При входе откроется отдельная книга на вашем Диске. Для переноса сначала скачайте JSON.</p>'+btn('Войти через Google','loginBook()',1)
+ return drive?'<p>'+esc(drive.email)+(drive.key?' · Копия на устройстве':'')+' · Google Диск</p><nav>'+btn(expired?'Продлить доступ':'Синхронизировать','syncBook()',1)+btn('Выйти','leaveBook()')+'</nav>':'<p>Сейчас открыта местная книга. При входе откроется отдельная книга на вашем Диске. Для переноса сначала скачайте JSON.</p><label><input type="checkbox" id="remember" style="width:auto"> Запомнить на этом устройстве</label><p>Книга будет доступна всем, кто пользуется этим браузером, до нажатия «Выйти».</p>'+btn('Войти через Google','loginBook()',1)
 }
 function loginBook(){
  if(busy||!window.google?.accounts?.oauth2)return statusBook('Вход недоступен. Проверьте интернет и повторите.')
+ const remember=$('#remember')?.checked
+ if(remember&&!db)return statusBook('Память браузера недоступна.')
  busy=true
  const fail=()=>{busy=false;statusBook('Вход не выполнен. Проверьте разрешения Google и всплывающие окна.')}
  try{google.accounts.oauth2.initTokenClient({
  client_id:'179906162240-oeb72f41gvhum5du23pfiju7t20fb6st.apps.googleusercontent.com',
- scope,include_granted_scopes:false,error_callback:fail,
+ scope,login_hint:drive?.email,include_granted_scopes:false,error_callback:fail,
  callback:async r=>{
  if(!r.access_token)return fail()
  document.body.inert=true
@@ -178,17 +206,19 @@ function loginBook(){
  const {user}=await api(c,'about?fields=user(emailAddress,permissionId)')
  if(!user.permissionId||!user.emailAddress)throw Error()
  if(drive&&drive.uid!==user.permissionId)return statusBook('Выберите прежний аккаунт или выйдите из книги.')
+ const renewing=!!drive
  if(drive){drive.token=c.token;expired=false}
  else{
  c.uid=user.permissionId;c.email=user.emailAddress
  const data=await readBook(c,await lookup(c))
- localBook=B;B=data;drive=c;expired=false;dlg.close();go(0)
+ localBook=B;B=data;drive=c;expired=false;if(remember){drive.key=crypto.randomUUID();cacheBook(true)}dlg.close();go(0)
  }
  statusBook('Google Диск · '+drive.email+' · '+B.recipes.length+' блюд')
+ if(renewing){busy=false;await syncBook()}
  }catch{statusBook('Не удалось открыть книгу. Проверьте доступ к Диску и наличие дубликатов файла.')}
  finally{busy=false;document.body.inert=false}
- if(drive&&!expired){draw();if(dirty)syncBook()}
- }}).requestAccessToken({prompt:'select_account'})
+ if(drive&&!expired)draw()
+ }}).requestAccessToken({prompt:drive?'':'select_account'})
  }catch{fail()}
 }
 async function api(c,path,opts={},upload=false){
@@ -210,7 +240,7 @@ async function readBook(c,file){
  c.file=file;return data
 }
 function scheduleBook(){
- dirty++;statusBook('Сохраняю на Диск…');clearTimeout(timer);timer=setTimeout(syncBook,850)
+ dirty++;cacheBook();if(expired)return offlineStatus();statusBook('Сохраняю на Диск…');clearTimeout(timer);timer=setTimeout(syncBook,850)
 }
 async function syncBook(){
  if(!drive||busy)return
@@ -236,7 +266,7 @@ async function syncBook(){
  }
  if(dirty===n)dirty=0
  }
- ok=true
+ cacheBook();ok=true
  if(!dirty)statusBook('Google Диск · '+c.email+(c.file?' · Синхронизировано':' · Новая книга'))
  }catch(e){
  expired=e.message==='401'
@@ -247,7 +277,8 @@ async function syncBook(){
 function leaveBook(){
  if(busy)return statusBook('Дождитесь окончания синхронизации.')
  if(dirty&&!confirm('Есть несохранённые изменения. Выйти и потерять их?'))return
- clearTimeout(timer);drive=null;dirty=0;expired=false;B=localBook;localBook=null;dlg.close();dlg.innerHTML='';go(0);statusBook('Местная книга · Вход через Google в «Моя кухня»')
+ cacheBook(false,true);clearTimeout(timer);drive=null;dirty=0;expired=false;B=localBook;localBook=null;dlg.close();dlg.innerHTML='';go(0);statusBook('Местная книга · Вход через Google в «Моя кухня»')
 }
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 </script></html>
+
