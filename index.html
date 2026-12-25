@@ -84,17 +84,19 @@ function draw(){
 refreshSync()
 $('footer').innerHTML=tabs.map((x,i)=>btn(svg(['book','ice','fav','me'][i])+'<br>'+x,'go('+i+')',page===i)).join('')
 $('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" onclick="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
-if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Как пользоваться книгой</h2><nav><button onclick="legend()">Как читать время?</button><button onclick="guide()">Рецепты и порции</button><button onclick="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><h2>Резервная копия</h2><p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label>';return}
+if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Как пользоваться книгой</h2><nav><button onclick="legend()">Как читать время?</button><button onclick="guide()">Рецепты и порции</button><button onclick="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><details><summary style="display:block;min-height:auto;padding:14px">Дополнительно · резервные копии ▾</summary><article style="white-space:normal">'+(drive?.previous||drive?.key?btn('Скачать копию до последней замены','priorCopy()'):'')+'<p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label></article></details>';return}
 if(page===1)fridge()
-$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!B.grid)+btn(svg('grid'),'view(true)',B.grid)+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong></div><main></main>'
+$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!(layout??B.grid))+btn(svg('grid'),'view(true)',(layout??B.grid))+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong></div><main></main>'
 results()}
-function view(g){B.grid=g;persist();draw()}
+let layout
+try{layout=JSON.parse(localStorage.getItem('recipe-layout'))}catch{}
+function view(g){layout=g;try{localStorage.setItem('recipe-layout',JSON.stringify(g))}catch{}draw()}
 function pop(title,s){dlg.innerHTML='<div class=row><b>'+esc(title)+'</b><button onclick="dlg.close()">Закрыть</button></div>'+s;dlg.scrollTop=0;if(!dlg.open)dlg.showModal()}
 function guide(){
  pop('Рецепты и порции','<p>Сердце добавляет блюдо в избранное, карандаш открывает редактор. Стрелка возвращает к списку.</p><p>Перечёркнутый глаз скрывает рецепт. Чтобы вернуть его, откройте «Настройки» → «Скрытые» и нажмите на открытый глаз в рецепте. Корзина удаляет рецепт после подтверждения.</p><p>Знак ≈ означает примерное число порций. Нажмите «Уточнить порции» и укажите, на сколько человек рассчитан исходный состав.</p><p>Если выход известен, сначала показан расчёт на четверых. Кнопки − и + меняют количество порций. «Оригинал» показывает исходные количества. Строки с точкой • проверьте вручную. КБЖУ указаны для подписанного объёма.</p>')
 }
 function storageHelp(){
- pop('Сохранение и вход','<p>До входа открыта местная книга. После входа вы увидите книгу выбранного аккаунта Google.</p><p>На личном телефоне перед входом отметьте «Запомнить на этом устройстве». Копия будет доступна всем, кто пользуется этим браузером.</p><p>После перезагрузки нажмите активную кнопку со стрелкой и подтвердите доступ Google, если появится запрос. ↑ отправляет ваши правки на Диск, ↓ получает обновления с Диска. Пока доступ действует, книга проверяется при возвращении в приложение и раз в минуту в открытой вкладке. Свежая версия загрузится сама, если нет местных правок. Закройте открытый рецепт для обновления.</p><p>Правки отправляются автоматически. Перед переходом на другое устройство дождитесь совпадения копий в настройках. Не редактируйте одновременно на двух устройствах.</p><p>У устройства показана дата версии файла или последней неотправленной правки. У Диска — дата файла при последней проверке. Если обе копии изменились, скачайте JSON перед выходом. Автоматического объединения нет.</p><p>«Скачать JSON» сохраняет копию книги. «Восстановить из JSON» заменяет текущую книгу. Для подсказок используйте раздел «Порции».</p>')
+ pop('Сохранение и вход','<p>До входа открыта местная книга. После входа вы увидите книгу выбранного аккаунта Google.</p><p>На личном телефоне перед входом отметьте «Запомнить на этом устройстве». Копия будет доступна всем, кто пользуется этим браузером.</p><p>После перезагрузки нажмите активную кнопку со стрелкой и подтвердите доступ Google, если появится запрос. ↑ отправляет ваши правки на Диск, ↓ получает обновления с Диска. Пока доступ действует, книга проверяется при возвращении в приложение и раз в минуту в открытой вкладке. Свежая версия загрузится сама, если нет местных правок. Закройте открытый рецепт для обновления.</p><p>Правки отправляются автоматически. Перед переходом на другое устройство дождитесь совпадения копий в настройках. Не редактируйте одновременно на двух устройствах.</p><p>У устройства показана дата версии файла или последней неотправленной правки. У Диска — дата файла при последней проверке. Если обе книги изменились, нажмите «Сравнить с Google Диском». Если отличается только избранное, отметки можно объединить.</p><p>«Скачать JSON» сохраняет копию книги. «Восстановить из JSON» заменяет текущую книгу. Для подсказок используйте раздел «Порции».</p>')
 }
 function legend(){pop('Время в минутах',Object.keys(labels).map(k=>'<p>'+icon(k,labels[k])+'</p>').join('')+'≈ Оценка. Этапы могут совпадать. Если итог неизвестен, блюдо не попадёт в быстрые. ◷ — отдельный этап по описанию, ? — до подачи неизвестно.')}
 const filters=['Завтрак','Обед','Ужин','До 15 мин','До 30 мин','С вечера','Духовка','Заготовки','Уже готовила','Без нагрева']
@@ -139,7 +141,7 @@ list.push({r,i,miss:a.filter(n=>!B.stock.includes(n))})
 })
 if(page===1)list.sort((a,b)=>a.miss.length-b.miss.length)
 $('#count').textContent='Найдено · '+list.length
-$('main').className=B.grid?'grid':''
+$('main').className=(layout??B.grid)?'grid':''
 $('main').innerHTML=list.map(({r,i,miss})=>{
 let n=r.nutrition?.[0],nutrition=n?(r.nutritionReview?'До правок · ':'')+[esc(n.basis),esc(n.kcal)+' ккал','Б '+esc(n.proteinG)+' г','Ж '+esc(n.fatG)+' г','У '+esc(n.carbsG)+' г'].join(' · '):''
 let night=/ноч|вечер/i.test(r.time+' '+r.steps)&&!r.total,tm=r.clock||[]
@@ -294,7 +296,13 @@ if(i>=0&&(data.original!==r.original||data.base!=(r.base??''))){
 }
 if(i<0)B.recipes.unshift(data);else Object.assign(r,data);persist();dlg.close();if(reading)draw();else go(0)}}
 function parseText(){let lines=$('#paste').value.trim().split(/\n+/),f=$('#editor').elements;f.title.value=lines.shift()||'';let parts=lines.join('\n').split(/(?:способ приготовления|приготовление|готовим|инструкция)\s*:?/i);f.original.value=parts.shift().replace(/(ингредиенты|состав)\s*:?/i,'').trim();f.steps.value=parts.join('\n').trim();f.title.focus()}
-function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(B)],{type:'application/json'}));a.download='MyRecipes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function priorCopy(){
+ if(drive?.previous)return backup(drive.previous)
+ const c=drive
+ const req=db.transaction('b').objectStore('b').get('previous-'+c.key)
+ req.onsuccess=()=>{if(drive===c){if(req.result)backup(req.result);else alert('Предыдущей копии пока нет.')}}
+}
+function backup(book=B){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));a.download='MyRecipes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function restore(el){const session=drive;try{let b=JSON.parse(await el.files[0].text());if(session!==drive||busy)return alert("Повторите импорт после синхронизации");if(!Array.isArray(b.recipes)||!b.recipes.every(r=>typeof r.title==='string'&&typeof r.original==='string'&&(!r.img||/^data:image\/(png|jpeg|webp);base64,/.test(r.img))))throw Error();if(drive&&!b.recipes.length&&B.recipes.length)return alert('Пустой файл. Замена отменена.');if(confirm((drive?'Заменить книгу на Диске '+drive.email+'? ':'')+'Рецептов в файле — '+b.recipes.length+'. Заменить текущую базу?')){B=b;B.stock??=[];B.custom??=[];persist();go(0)}}catch{alert('Проверьте файл JSON')}}
 let drive=null,localBook,busy=false,dirty=0,timer,expired=false
 const scope='https://www.googleapis.com/auth/drive.file'
@@ -303,24 +311,114 @@ function statusBook(s){notice=s;refreshSync()}
 function syncIssue(){
  if(!drive)return 'Открыта местная книга. Для доступа к книге на Диске войдите через Google.'
  const pending=dirty?'Правки ещё не на Диске. ':''
- if(drive.empty)return 'На Диске книга без рецептов. Подтвердите её загрузку или сохраните текущую копию в JSON.'
- if(drive.conflict)return 'На устройстве есть неотправленные правки, а файл на Диске изменился. Передача в обе стороны остановлена. Скачайте местную копию перед выходом.'
- if(drive.missing)return 'Прежний файл недоступен. Запись остановлена. Скачайте местную копию в JSON перед выходом.'
- if(drive.stale)return 'Книга открыта в другой вкладке. Сохраните правки в JSON перед обновлением страницы.'
- if(drive.cacheError)return 'Не удалось сохранить копию в браузере. Скачайте JSON перед выходом.'
+ if(drive.empty)return 'На Диске книга без рецептов. Подтвердите её загрузку.'
+ if(drive.conflict&&!drive.stale)return 'На Диске другая версия. Ваши правки остаются здесь. Сравните книги перед переносом.'
+ if(drive.missing)return 'Прежний файл недоступен. Запись остановлена.'
+ if(drive.stale)return 'Книга открыта в другой вкладке. Не закрывайте вкладку с правками.'
+ if(drive.cacheError)return 'Не удалось сохранить копию в браузере. Проверьте свободное место.'
  if(!navigator.onLine)return pending+'Нет сети. Проверим Диск после подключения.'
  if(expired)return pending+'Для передачи нужно подтвердить доступ Google.'
  if(drive.failed)return pending+'Не удалось проверить Диск. Повторим автоматически.'
  if(drive.waiting)return 'На Диске новая версия. Закройте рецепт или завершите редактирование для загрузки.'
  return ''
 }
+let comparison=null
+function comparable(book,skipFav=false){
+ const {grid,...copy}=book
+ if(skipFav)copy.recipes=book.recipes.map(({fav,...rest})=>rest)
+ return JSON.stringify(copy,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+}
+function describeBooks(a,b){
+ const changes=[]
+ for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
+ if(['recipes','grid'].includes(k)||JSON.stringify(a[k])===JSON.stringify(b[k]))continue
+ changes.push(k==='stock'?'Запасы':k==='custom'?'Продукты':'Другие данные книги')
+ }
+ const labels=new Map(Object.entries({fav:'избранное',note:'заметки',done:'приготовлено',hidden:'скрытие',original:'состав',steps:'приготовление',img:'фото',portionHint:'подсказка порций',base:'порции'}))
+ const key=(r,i)=>r.id?'id:'+r.id:'title:'+r.title
+ const index=book=>new Map(book.recipes.map((r,i)=>[key(r,i),r]))
+ const left=index(a),right=index(b)
+ if(left.size!==a.recipes.length||right.size!==b.recipes.length)changes.push('Есть повторяющиеся рецепты. Список отличий может быть неполным.')
+ for(const id of new Set([...left.keys(),...right.keys()])){
+ const x=left.get(id),y=right.get(id)
+ if(!x||!y){changes.push((x?'Только здесь · ':'Только на Диске · ')+(x||y).title);continue}
+ const fields=new Set()
+ for(const k of new Set([...Object.keys(x),...Object.keys(y)])){
+ if(JSON.stringify(x[k])!==JSON.stringify(y[k]))fields.add(k==='fav'?(x.fav?'в избранном здесь':'в избранном на Диске'):labels.get(k)||'данные рецепта')
+ }
+ if(fields.size)changes.push(x.title+' — '+[...fields].join(', '))
+ }
+ return changes.length?changes:['Различается порядок рецептов']
+}
+function choicePanel(){
+ if(drive.stale)return '<p>Откройте настройки в последней активной вкладке.</p>'
+ const check=btn('Сравнить с Google Диском','syncAction()',1)
+ if(!comparison||expired||comparison.revision!==dirty)return check
+ const {data,changes,onlyFav}=comparison
+ const count=b=>b.recipes.length+' блюд · в избранном '+b.recipes.filter(r=>r.fav).length
+ return '<div style="overflow-wrap:anywhere"><b>Здесь · '+count(B)+'</b><b>На Диске · '+count(data)+'</b><ul style="max-height:28vh;overflow:auto;padding-left:22px">'+changes.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'+
+ (onlyFav?btn('Объединить избранное здесь и на Диске','chooseBook(2)',1):'')+
+ btn('↑ Заменить книгу на Диске этой копией','chooseBook(1)')+
+ btn('↓ Заменить эту копию книгой с Диска','chooseBook(0)')+check
+}
+async function inspectConflict(mode=null){
+ if(busy||!drive?.conflict||drive.stale)return
+ if(expired)return loginBook()
+ const c=drive,n=dirty,previous=comparison
+ if(mode!==null){
+ if(!previous||previous.revision!==n||mode===2&&!previous.onlyFav)return
+ if(!confirm(['Заменить книгу на этом устройстве версией с Диска? Местные правки будут заменены.','Заменить всю книгу на Google Диске этой копией? Правки только на Диске будут заменены.','Сохранить на Диске и здесь все блюда, отмеченные хотя бы в одной копии? Снятые отметки могут вернуться.'][mode]))return
+ }
+ busy=true;document.body.inert=true;notice='Сравниваем книги…';refreshSync()
+ try{
+ const f=await lookup(c)
+ if(!f||c.file&&f.id!==c.file.id||!sameVersion(f,await currentFile(c)))throw Error()
+ c.remote=f;c.checked=Date.now()
+ const data=await readBook({...c},f)
+ if(dirty!==n||c.stale)throw Error()
+ const same=comparable(B)===comparable(data)
+ if(!same&&(mode===null||!sameVersion(previous.file,f))){
+ comparison={data,file:f,revision:n,changes:describeBooks(B,data),onlyFav:comparable(B,true)===comparable(data,true)}
+ notice=mode===null?'Выберите, какую книгу оставить.':'Книга на Диске снова изменилась. Сравните ещё раз.'
+ return
+ }
+ let next=data,file=f
+ if(!same){
+ next=structuredClone(mode===0?data:B)
+ if(mode===2)next.recipes.forEach((r,i)=>{if(data.recipes[i].fav)r.fav=true})
+ if(mode!==0&&!next.recipes.length&&data.recipes.length)throw Error()
+ const prior=structuredClone(mode===0?B:data)
+ if(c.key)await new Promise((resolve,reject)=>{
+ const tx=db.transaction('b','readwrite'),st=tx.objectStore('b')
+ const req=st.get('remember')
+ req.onsuccess=()=>{
+ if(req.result?.key!==c.key||req.result.revision!==c.revision)return tx.abort()
+ st.put(prior,'previous-'+c.key)
+ }
+ tx.oncomplete=resolve;tx.onabort=reject
+ })
+ c.previous=prior
+ if(!sameVersion(f,await currentFile(c))||dirty!==n||c.stale)throw Error()
+ if(mode!==0)file=await api(c,'files/'+f.id+'?uploadType=media&fields=id,version,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)},true)
+ }
+ B=next;dirty=0;comparison=null
+ Object.assign(c,{file,remote:file,checked:Date.now(),conflict:false,failed:false,waiting:false,edited:null,empty:null,missing:false})
+ cacheBook();notice='';draw()
+ }catch(e){
+ comparison=null
+ if(e?.message==='401')expired=true
+ notice='Не удалось завершить сравнение. Проверьте подключение и повторите.'
+ }finally{busy=false;document.body.inert=false;refreshSync()}
+}
+
+function chooseBook(mode){return inspectConflict(mode)}
 function syncLabel(){
- if(drive.conflict||drive.stale)return 'Скачать копию с устройства (JSON)'
+ if(drive.conflict||drive.stale)return 'Открыть настройки'
  if(drive.empty&&!expired)return '↓ Загрузить пустую книгу с Диска'
  return dirty?'↑ Отправить изменения на Google Диск':'↓ Загрузить обновления с Google Диска'
 }
 function transferButtons(){
- if(drive.conflict||drive.stale)return btn(syncLabel(),'backup()',1)
+ if(drive.conflict||drive.stale)return choicePanel()
  const up='↑ Отправить изменения на Google Диск'
  const down='↓ Загрузить обновления с Google Диска'
  const disabled=t=>'<button disabled>'+t+'</button>'
@@ -329,11 +427,11 @@ function transferButtons(){
 }
 function syncAction(){
  if(!drive)return go(3)
- if(drive.conflict||drive.stale)return backup()
+ if(drive.conflict||drive.stale){if(page!==3||arch)return go(3);return inspectConflict()}
  if(busy)return
  if(expired)return loginBook()
  const emptyId=drive.empty
- if(emptyId&&!confirm('Заменить текущую копию пустой книгой с Диска? Перед заменой рекомендуем скачать JSON.'))return
+ if(emptyId&&!confirm('Заменить текущую копию пустой книгой с Диска?'))return
  syncBook(emptyId)
 }
 function refreshSync(){
@@ -359,7 +457,7 @@ function driveInfo(){
  const localTime=dirty?drive.edited:drive.file?.modifiedTime
  const remoteTime=remote?fmt(remote.modifiedTime):drive.checked?'Файл не найден':'Нет данных'
  const state=syncIssue()||(busy?(dirty?'Сохраняем на Диск…':'Проверяем Диск…'):dirty?'Ожидает отправки на Диск':drive.file?'Копии совпадают по последней проверке':'Файл появится после первой правки')
- return '<div class="versions"><b>'+esc(state)+'</b><p>На этом устройстве <strong>'+fmt(localTime)+'</strong></p><p>На Google Диске <strong>'+remoteTime+'</strong></p><div>Проверено · '+fmt(drive.checked)+' (местное время)</div></div><nav class="transfer">'+transferButtons()+'</nav><p class=muted>'+((drive.conflict||drive.stale)?'Скачивание JSON не изменит книгу на Диске.':dirty?'С этого устройства → на Google Диск. Перед отправкой проверим, не изменился ли файл.':'С Google Диска → на это устройство. Загрузим только новую версию. Отправлять с этого устройства нечего.')+'</p><nav>'+btn('Выйти','leaveBook()')+'</nav>'
+ return '<div class="versions"><b>'+esc(state)+'</b><p>На этом устройстве <strong>'+fmt(localTime)+'</strong></p><p>На Google Диске <strong>'+remoteTime+'</strong></p><div>Проверено · '+fmt(drive.checked)+' (местное время)</div></div><nav class="transfer">'+transferButtons()+'</nav><p class=muted>'+((drive.conflict||drive.stale)?'Сравнение ничего не перезаписывает. Совпадающие книги подключатся автоматически.':dirty?'С этого устройства → на Google Диск. Перед отправкой проверим, не изменился ли файл.':'С Google Диска → на это устройство. Загрузим только новую версию. Отправлять с этого устройства нечего.')+'</p><nav>'+btn('Выйти','leaveBook()')+'</nav>'
 }
 function cacheBook(first=false,remove=false){
  if(!drive?.key)return
@@ -375,14 +473,14 @@ function cacheBook(first=false,remove=false){
  const request=store.get('remember')
  request.onsuccess=()=>{
  if((first&&!request.result)||(request.result?.key===key&&request.result.revision===expected)){
- if(remove)store.delete('remember')
+ if(remove){store.delete('remember');store.delete('previous-'+key)}
  else store.put(value,'remember')
  }else if(drive===c){c.stale=true;refreshSync()}
  }
  }catch{fail()}
 }
 function cloudPanel(){
- return drive?'<p>'+esc(drive.email)+(drive.key?' · Копия на устройстве':'')+' · Google Диск</p><div id=driveInfo>'+driveInfo()+'</div>':'<p>Сейчас открыта местная книга. При входе откроется отдельная книга на вашем Диске. Для переноса сначала скачайте JSON.</p><label><input type="checkbox" id="remember" style="width:auto"> Запомнить на этом устройстве</label><p>Книга будет доступна всем, кто пользуется этим браузером, до нажатия «Выйти».</p>'+btn('Войти через Google и открыть книгу с Диска','loginBook()',1)
+ return drive?'<p>'+esc(drive.email)+(drive.key?' · Копия на устройстве':'')+' · Google Диск</p><div id=driveInfo>'+driveInfo()+'</div>':'<p>Сейчас открыта местная книга. При входе откроется отдельная книга на вашем Диске.</p><label><input type="checkbox" id="remember" style="width:auto"> Запомнить на этом устройстве</label><p>Книга будет доступна всем, кто пользуется этим браузером, до нажатия «Выйти».</p>'+btn('Войти через Google и открыть книгу с Диска','loginBook()',1)
 }
 function loginBook(){
  if(busy)return
@@ -410,7 +508,7 @@ function loginBook(){
  c.checked=Date.now();localBook=B;B=data;drive=c;setAccess(c,r);if(remember){drive.key=crypto.randomUUID();cacheBook(true)}dlg.close();go(0)
  }
  notice=''
- if(renewing){busy=false;await syncBook()}
+ if(renewing){busy=false;if(drive.conflict)await inspectConflict();else await syncBook()}
  }catch{statusBook('Не удалось открыть книгу. Проверьте доступ к Диску и наличие дубликатов файла.')}
  finally{busy=false;document.body.inert=false}
  if(drive&&!expired)draw()
@@ -444,7 +542,7 @@ function setAccess(c,r){
  expiryTimer=setTimeout(()=>{if(drive===c){expired=true;refreshSync()}},c.until-Date.now())
 }
 function scheduleBook(){
- dirty++;drive.edited=Date.now();notice=''
+ comparison=null;dirty++;drive.edited=Date.now();notice=''
  if(drive.waiting||drive.empty){drive.waiting=false;drive.empty=null;drive.conflict=true}
  cacheBook()
  refreshSync()
@@ -533,10 +631,11 @@ setInterval(()=>{if(!document.hidden)autoBook(true)},60000)
 function leaveBook(){
  if(busy)return alert('Дождитесь окончания синхронизации.')
  if(dirty&&!confirm('Есть несохранённые изменения. Выйти и потерять их?'))return
- cacheBook(false,true);clearTimeout(expiryTimer);clearTimeout(timer);notice='';drive=null;dirty=0;expired=false;B=localBook;localBook=null;dlg.close();dlg.innerHTML='';go(0)
+ comparison=null;cacheBook(false,true);clearTimeout(expiryTimer);clearTimeout(timer);notice='';drive=null;dirty=0;expired=false;B=localBook;localBook=null;dlg.close();dlg.innerHTML='';go(0)
 }
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 </script></html>
+
 
 
 
