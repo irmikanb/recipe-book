@@ -273,32 +273,43 @@ function scaleLine(line,ratio){
  if(ratio===1)return l
  const mark='• '+l
  if(/по вкусу|не указано/i.test(l))return mark
- const m=l.match(/^(.*?)(\d+(?:[.,]\d+|\/\d+)?)\s*(грамм(?:а|ов)?|гр|г|мл|шт|кг|л|ст\.?\s*л|ч\.?\s*л|яйц[ао]|яиц|пачки|зубчика|горсть)(\.?)(?=\s|$)(.*)$/i)
- // Two equivalent quantities, e.g. 100 г (1 шт) or 1 шт (100 г).
- const pair=l.match(/^(.*?)(\d+(?:[.,]\d+|\/\d+)?)\s*(кг|грамм(?:а|ов)?|гр|г|мл|л|шт(?:ук(?:а|и)?)?)\.?\s*\(\s*(\d+(?:[.,]\d+|\/\d+)?)\s*(кг|грамм(?:а|ов)?|гр|г|мл|л|шт(?:ук(?:а|и)?)?)\.?\s*\)$/i)
- if(pair&&/^шт/i.test(pair[3])!==/^шт/i.test(pair[5])){
- const first=scaleLine(pair[1]+pair[2]+' '+pair[3].replace(/^шт.*$/i,'шт'),ratio)
- const second=scaleLine(pair[4]+' '+pair[5].replace(/^шт.*$/i,'шт'),ratio)
- return first.startsWith('•')||second.startsWith('•')?mark:first+' ('+second+')'
+ // Scale only quantities. Keep punctuation, percentages and ingredient order.
+ const measures=[...l.matchAll(/(\d+(?:[.,]\d+|\/\d+)?)(\s*)(кг|грамм(?:а|ов)?|гр|г|мл|л|шт(?:ук(?:а|и)?)?|ст\.?\s*л|ч\.?\s*л|яйц[ао]|яиц|пачки|зубчика|горсть)\.?(?=\s|$|[(),;:—–=\-])/gi)]
+ if(!measures.length||measures.length>2)return mark
+ const [first,second]=measures
+ const prefix=l.slice(0,first.index).replace(/\d+(?:[.,]\d+)?\s*%/g,'')
+ const last=second||first,tail=l.slice(last.index+last[0].length)
+ if(/[\d/¼½¾⅓⅔⅛⅜⅝⅞]|(?:^|\s)от\s*$/i.test(prefix)||/\d/.test(tail.replace(/\d+(?:[.,]\d+)?\s*%/g,'')))return mark
+ if(second){
+ const pieces=m=>/^шт/i.test(m[3])
+ const weight=m=>/^(кг|грамм(?:а|ов)?|гр|г|мл|л)$/i.test(m[3])
+ if(!(pieces(first)&&weight(second)||weight(first)&&pieces(second)))return mark
+ const between=l.slice(first.index+first[0].length,second.index).trim()
+ if(!/^(?:\(|[-–—=,])\s*(?:≈|около|примерно)?$/i.test(between))return mark
+ if(between.startsWith('(')&&!tail.trimStart().startsWith(')'))return mark
  }
- if(!m||m[1].includes('— от ')||/[\d/–]/.test((m[1]+m[5]).replace(/\d+(?:[.,]\d+)?%/g,''))||/\d\s*[-–]/.test(m[1]))return mark
- const [v,w=1]=m[2].replace(',','.').split('/')
- if(!+w)return mark
- return m[1]+String(+(v/w*ratio).toFixed(3)).replace('.',',')+' '+m[3]+m[4]+m[5]
+ let result=l
+ for(const m of measures.reverse()){
+ const [v,w=1]=m[1].replace(',','.').split('/')
+ const amount=Number(v)/Number(w)*ratio
+ if(!Number.isFinite(amount)||amount>0&&+amount.toFixed(3)===0)return mark
+ result=result.slice(0,m.index)+String(+amount.toFixed(3)).replace('.',',')+result.slice(m.index+m[1].length)
+ }
+ return result
 }
 function port(i,n){
  const r=B.recipes[i],base=baseOf(r)
  let text=r.original,msg='Исходный состав'
  const control=(label,v)=>btn(label,'port('+i+','+v+')',v===n)
- $('#serves').innerHTML='<p>'+portionLabel(r)+(hint(r)?' · подтвердите для пересчёта':'')+'</p><nav class=serves>'+(base?control('Оригинал',0)+control('На 1',1)+control('На 4',4)+control('−',Math.max(1,(n||base)-1))+'<span>'+ (n||base)+'</span>'+control('+',(n||base)+1):btn('Уточнить порции','confirmSize('+i+')'))+'</nav>'
+ $('#serves').innerHTML='<p>'+(base?'В оригинале · '+portionLabel(r).toLowerCase():portionLabel(r))+(hint(r)?' · подтвердите для пересчёта':'')+'</p><nav class=serves>'+(base?control('Оригинал',0)+control('На 1',1)+control('На 4',4)+control('−',Math.max(1,(n||base)-1))+'<span>'+ (n||base)+'</span>'+control('+',(n||base)+1):btn('Уточнить порции','confirmSize('+i+')'))+'</nav>'
  if(n&&base){
- const saved=n===1?r.one:n===4?r.four:null
- if(saved&&!saved.startsWith('Не пересчитано'))text=saved
- else{
- const dual=/^На 1 (и 4 порции|порцию, кроме яблок)/i.test(text)
- if(dual&&r.one)text=r.one
- text=text.split('\n').map(l=>scaleLine(l,n/base)).filter(Boolean).join('\n')
- }
+ // Ordinary recipes always start from the original, never legacy one/four results.
+ // Two special source formats supply a separate one-serving ingredient list.
+ const dual=/^На 1 (и 4 порции соответственно|порцию, кроме яблок)$/i.test(text.split('\n')[0].trim())
+ const separate=dual&&!r.base&&r.one&&!r.one.startsWith('Не пересчитано')
+ const source=separate?r.one:r.original
+ if(separate&&n===4&&r.four&&!r.four.startsWith('Не пересчитано'))text=r.four
+ else text=source.split('\n').map(l=>scaleLine(l,n/base)).filter(Boolean).join('\n')
  msg='Порций · '+n+(text.includes('•')?' · Строки с • без пересчёта':'')
  }
  $('#amount').innerHTML='<b>'+msg+'</b>'+text.split('\n').filter(l=>!/^Порции не указаны$/i.test(l.trim())).map(x=>'<label><input type=checkbox> '+esc(x)+'</label>').join('')
