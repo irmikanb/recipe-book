@@ -49,6 +49,12 @@ main:not(.grid) summary :is(section,aside):empty{display:none}
 .changes[open] summary::before{content:'▾ '}
 .changes>div{padding:0 14px}
 .transfer button.on{background:#285b48;color:white}
+.yield:not(:empty){margin:12px 0;padding:9px 13px;background:#e8eee1;color:#204e3d;border-radius:12px;font-weight:600}
+.yield details{margin:0;background:transparent;border:none;border-radius:0}
+.yield summary{display:flex;justify-content:space-between;padding:0;min-height:26px}
+.yield summary:after{content:'Как считали ▾';font-size:13px;font-weight:400}
+.yield details[open] summary:after{content:'Свернуть ▴'}
+.yield details div{font-weight:400;font-size:14px;padding-top:6px}
 </style><div id="warn"></div><script async src="https://accounts.google.com/gsi/client"></script><div id="sync" role="status" hidden></div><div id="root"></div><footer></footer><dialog></dialog><script>
 const seed={"recipes": []};
 const paths={hand:'M7 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-13 4l-4-6q0-3 3-1l2 2z',fire:'M12 2c2 6-5 7-3 12 2-1 4-2 5-6 10 10-1 18-8 12C-1 13 10 8 12 2z',ready:'M3 3v6q3 4 6 0V3M6 3v18M21 3q-5 2-5 10h5m0-10v18M12 7a5 5 0 0 1 3 1M9 17q3 2 7-1',cold:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',moon:'M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z'}
@@ -184,7 +190,7 @@ function show(i){
  dlg.setAttribute('closedby','none')
  dlg.setAttribute('aria-label','Рецепт')
 let r=B.recipes[i],a=esc
-dlg.innerHTML='<div class="bookbar"><div>'+recipeActions(i,r)+'</div><div id=recipeSync hidden role=status></div></div><div class="spread"><section>'+(/^data:image\/(webp|jpeg|png);base64,/.test(r.img)?'<img src="'+a(r.img)+'">':'')+'<h1>'+a(r.title)+'</h1>'+(/^https:\/\//.test(r.url)?'<a href="'+a(r.url)+'" target=_blank rel=noopener>Источник ↗</a>':'')+'<p id=recipeStatus>'+a(r.category)+' · '+a(baseOf(r)||hint(r)?(r.status||'').replace(/\.? Порции неизвестны/i,''):r.status)+'</p><p>'+a(r.time)+' · '+a(r.temperature)+'</p>'+(r.nutritionReview?'<p>КБЖУ до правок. Требуют проверки.</p>':'')+ (r.nutrition||[]).map(n=>'<p>'+a(n.basis)+' · '+a(n.kcal)+' ккал · Б '+a(n.proteinG)+' г · Ж '+a(n.fatG)+' г · У '+a(n.carbsG)+' г<br>'+a(n.source)+' '+a(n.note)+'</p>').join('')+'</section><section><h2>Ингредиенты</h2><div id=serves></div><div id=amount></div><h2>Приготовление</h2><div class=pre>'+a(r.steps)+'</div><p>'+a(r.tips)+'</p>'+'<nav>'+btn(r.done?'✓ Уже готовила':'Отметить приготовленным','change('+i+',0)')+'</nav><label>Мои заметки<textarea id=note>'+a(r.note)+'</textarea></label></section></div>'
+dlg.innerHTML='<div class="bookbar"><div>'+recipeActions(i,r)+'</div><div id=recipeSync hidden role=status></div></div><div class="spread"><section>'+(/^data:image\/(webp|jpeg|png);base64,/.test(r.img)?'<img src="'+a(r.img)+'">':'')+'<h1>'+a(r.title)+'</h1>'+(/^https:\/\//.test(r.url)?'<a href="'+a(r.url)+'" target=_blank rel=noopener>Источник ↗</a>':'')+'<p id=recipeStatus>'+a(r.category)+' · '+a(baseOf(r)||hint(r)?(r.status||'').replace(/\.? Порции неизвестны/i,''):r.status)+'</p><p>'+a(r.time)+' · '+a(r.temperature)+'</p>'+(r.nutritionReview?'<p>КБЖУ до правок. Требуют проверки.</p>':'')+ (r.nutrition||[]).map(n=>'<p>'+a(n.basis)+' · '+a(n.kcal)+' ккал · Б '+a(n.proteinG)+' г · Ж '+a(n.fatG)+' г · У '+a(n.carbsG)+' г<br>'+a(n.source)+' '+a(n.note)+'</p>').join('')+'<div id=singleYield class=yield></div></section><section><h2>Ингредиенты</h2><div id=serves></div><div id=totalYield class=yield aria-live=polite></div><div id=amount></div><h2>Приготовление</h2><div class=pre>'+a(r.steps)+'</div><p>'+a(r.tips)+'</p>'+'<nav>'+btn(r.done?'✓ Уже готовила':'Отметить приготовленным','change('+i+',0)')+'</nav><label>Мои заметки<textarea id=note>'+a(r.note)+'</textarea></label></section></div>'
 dlg.showModal();dlg.scrollTop=0;refreshSync()
 
 $('#note').oninput=e=>{r.note=e.target.value;persist()};port(i,baseOf(r)?4:0)}
@@ -274,7 +280,7 @@ function scaleLine(line,ratio){
  const mark='• '+l
  if(/по вкусу|не указано/i.test(l))return mark
  // Scale only quantities. Keep punctuation, percentages and ingredient order.
- const measures=[...l.matchAll(/(\d+(?:[.,]\d+|\/\d+)?)(\s*)(кг|грамм(?:а|ов)?|гр|г|мл|л|шт(?:ук(?:а|и)?)?|ст\.?\s*л|ч\.?\s*л|яйц[ао]|яиц|пачки|зубчика|горсть)\.?(?=\s|$|[(),;:—–=\-])/gi)]
+ const measures=quantities(l)
  if(!measures.length||measures.length>2)return mark
  const [first,second]=measures
  const prefix=l.slice(0,first.index).replace(/\d+(?:[.,]\d+)?\s*%/g,'')
@@ -297,6 +303,77 @@ function scaleLine(line,ratio){
  }
  return result
 }
+function quantities(line){
+ return [...line.matchAll(/(\d+(?:[.,]\d+|\/\d+)?)(\s*)(кг|грамм(?:а|ов)?|гр|г|мл|л|шт(?:ук(?:а|и)?)?|ст\.?\s*л|ч\.?\s*л|яйц[ао]|яиц|пачки|зубчика|горсть)\.?(?=\s|$|[(),;:—–=\-])/gi)]
+}
+function estimateYield(r,source){
+ const liquid=/(?:^|[^а-яё])(?:супы?|борщ|щи|уха|окрошка|бульон|напиток|напитки|смузи|коктейль|лимонад|компот|морс|кисель)(?=$|[^а-яё])/i.test(r.title+' '+r.category)
+ const explicit=source.match(/^\s*(?:общий\s+)?выход(?: готового блюда)?\s*[:—–-]?\s*(\d+(?:[.,]\d+)?)\s*(кг|гр?|мл|л)\.?\s*$/im)
+ if(explicit){
+ const unit=explicit[2].toLowerCase()
+ return {total:Number(explicit[1].replace(',','.'))*(/^(кг|л)$/.test(unit)?1000:1),unit:unit.endsWith('л')?'мл':'г',notes:['Выход указан в исходном составе.']}
+ }
+ const notes=new Set(),steps=String(r.steps||'').toLowerCase()
+ let total=0,water=false,dry=0,hasVolume=false,hasMass=false
+ for(let line of source.toLowerCase().split('\n')){
+ line=line.trim().replace(/^[•*]\s*/,'').replace(/\d+(?:[.,]\d+)?\s*%/g,'')
+ if(!line||/^на \d+ порци[июй][:.,]?$|^порции не указаны$|^([а-яё ]+):$/.test(line))continue
+ if(/^(?:соль|перец(?! болгарский)|специи|подсластитель|сахарозаменитель|ванилин|корица|зелень)(?:\s|$)/.test(line)&&!/\d/.test(line)){
+ notes.add('Приправы и добавки без количества не учтены.');continue
+ }
+ if(/(?:от |до )\d|\d\s*[-–—]\s*\d|[¼½¾⅓⅔]| или |для жарки|для смазывания/.test(line))return
+ const all=quantities(line)
+ if(!all.length||all.length>2)return
+ const piece=m=>/^шт/.test(m[3])
+ if(all.length===2&&(piece(all[0])===piece(all[1])||scaleLine(line,2).startsWith('•')||/[\s(]по\s/.test(line)))return
+ const q=all.find(m=>!piece(m))||all[0]
+ if(/\d/.test(all.reduceRight((l,m)=>l.slice(0,m.index)+l.slice(m.index+m[0].length),line)))return
+ const [v,w=1]=q[1].replace(',','.').split('/')
+ let g=v/w
+ if(!Number.isFinite(g)||g<=0)return
+ const u=q[3]
+ if(piece(q)||/^яйц|^яиц/.test(u)){
+ const item=[[/яйц|яиц/,'яйцо',50],[/банан/,'банан',100],[/яблок/,'яблоко',150],[/луковиц/,'луковица',80],[/морков/,'морковь',80],[/картофел|картош/,'картофелина',120],[/помидор|томат(?!н)/,'помидор',100]].find(([pattern])=>pattern.test(line))
+ if(!item||/перепел|белок|желток/.test(line))return
+ g*=item[2];notes.add(item[1]+' ≈ '+item[2]+' г за штуку.')
+ }else if(/^(?:ст|ч)/.test(u)){
+ const spoon=/^ст/.test(u)
+ const grams=/мук[аи]|какао|крахмал/.test(line)?(spoon?9:3):/масло|вод[аы]|молоко|сок|сливки/.test(line)?(spoon?15:5):/сахар|сметан|йогурт/.test(line)?(spoon?15:5):0
+ if(!grams)return
+ g*=grams;notes.add((spoon?'Столовая':'Чайная')+' ложка ≈ '+grams+' г.')
+ }else if(/^(?:кг|л)$/.test(u))g*=1000
+ else if(!/^(?:г|мл)/.test(u))return
+ if(/^(мл|л)$/.test(u))hasVolume=true
+ else hasMass=true
+ if(/(?:^|\s)(?:вод[аы]|молок[оа]|бульон[а]?)(?:\s|$)/.test(line))water=true
+ if(/(?:^|\s)(?:рис|гречка|гречневая крупа|макароны|паста|булгур)(?:\s|$)/.test(line)&&!/готов|вар[её]н/.test(line))dry+=g
+ total+=g
+ }
+ if(!total||!Number.isFinite(total))return
+ if((liquid&&hasMass)||(!liquid&&hasVolume))notes.add('Для перевода объёма в вес принято 1 мл ≈ 1 г.')
+ if(dry&&!water&&/варим|варить|отвар|свар/.test(steps)){
+ total+=dry*1.5;notes.add('После варки масса сухой крупы или макарон принята примерно в 2,5 раза больше.')
+ }else if(!water&&/добав.{0,16}вод[уы]|зал.{0,20}водой/.test(steps))return
+ const loss=/запека|выпека|духовк|жарим|жарить/.test(steps)?15:/свч|микроволн|тушим|тушить|кипяти/.test(steps)?5:0
+ if(loss){total*=1-loss/100;notes.add('Условная потеря влаги при нагреве — '+loss+'%.')}
+ return {total,unit:liquid?'мл':'г',notes:[...notes]}
+}
+function displayYield(r,base,n){
+ const single=$('#singleYield'),whole=$('#totalYield')
+ if(!single||!whole)return
+ const dual=/^На 1 (и 4 порции соответственно|порцию, кроме яблок)/i.test(r.original.trim())
+ const estimate=dual&&!r.base&&!base?null:estimateYield(r,dual&&!r.base?r.one:r.original)
+ single.textContent=''
+ if(!estimate?.total||!Number.isFinite(estimate.total)){whole.textContent='Выход не оценён · недостаточно данных';return}
+ const {total,unit,notes}=estimate
+ const fmt=value=>{
+ const step=value>=10?1:0.1
+ return (Math.round(value/step)*step).toLocaleString('ru-RU',{maximumFractionDigits:1})+' '+unit
+ }
+ if(base)single.textContent='Одна порция ≈ '+fmt(total/base)
+ const label='Выход ≈ '+fmt(n&&base?total*n/base:total)
+ whole.innerHTML=notes.length?'<details><summary>'+label+'</summary><div>'+notes.map(t=>esc(t)).join(' ')+'</div></details>':label
+}
 function port(i,n){
  const r=B.recipes[i],base=baseOf(r)
  let text=r.original,msg='Исходный состав'
@@ -312,6 +389,7 @@ function port(i,n){
  else text=source.split('\n').map(l=>scaleLine(l,n/base)).filter(Boolean).join('\n')
  msg='Порций · '+n+(text.includes('•')?' · Строки с • без пересчёта':'')
  }
+ displayYield(r,base,n)
  $('#amount').innerHTML='<b>'+msg+'</b>'+text.split('\n').filter(l=>!/^Порции не указаны$/i.test(l.trim())).map(x=>'<label><input type=checkbox> '+esc(x)+'</label>').join('')
 }
 function change(i,k){let r=B.recipes[i];if(k===2){if(!confirm('Удалить рецепт без возможности отмены?'))return;B.recipes.splice(i,1)}else if(k)r.hidden=!r.hidden;else r.done=!r.done;persist();dlg.close();draw()}
