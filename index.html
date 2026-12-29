@@ -95,7 +95,7 @@ function draw(){
 refreshSync()
 $('footer').innerHTML=tabs.map((x,i)=>btn(svg(['book','ice','fav','me'][i])+'<br>'+x,'go('+i+')',page===i)).join('')
 $('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" onclick="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
-if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Как пользоваться книгой</h2><nav><button onclick="legend()">Как читать время?</button><button onclick="guide()">Рецепты и порции</button><button onclick="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><details><summary style="display:block;min-height:auto;padding:14px">Дополнительно · резервные копии ▾</summary><article style="white-space:normal">'+(drive?.previous||drive?.key?btn('Скачать копию до последней замены','priorCopy()'):'')+'<p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label></article></details>';return}
+if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Импорт по ссылке</h2><button onclick="setupLoader()">Загрузка с Поварёнка</button><h2>Как пользоваться книгой</h2><nav><button onclick="legend()">Как читать время?</button><button onclick="guide()">Рецепты и порции</button><button onclick="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><details><summary style="display:block;min-height:auto;padding:14px">Дополнительно · резервные копии ▾</summary><article style="white-space:normal">'+(drive?.previous||drive?.key?btn('Скачать копию до последней замены','priorCopy()'):'')+'<p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label></article></details>';return}
 if(page===1)fridge()
 $('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!(layout??B.grid))+btn(svg('grid'),'view(true)',(layout??B.grid))+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong></div><main></main>'
 results()}
@@ -457,6 +457,53 @@ function port(i,n){
 }
 function change(i,k){let r=B.recipes[i];if(k===2){if(!confirm('Удалить рецепт без возможности отмены?'))return;B.recipes.splice(i,1)}else if(k)r.hidden=!r.hidden;else r.done=!r.done;persist();dlg.close();draw()}
 const linkUI='<section id="fromLink" style="border-bottom:1px solid #dfe6dc;padding-bottom:12px"><label><b>Рецепт по ссылке</b><input type=url style="display:block;width:100%;margin-top:6px" id=recipeLink placeholder="Вставьте ссылку на рецепт" autocomplete=off></label><button class=btn id=fetchRecipe>Загрузить рецепт</button><p id=linkState role=status></p><div id=linkPhoto hidden><img alt="Фото блюда" referrerpolicy="no-referrer" style="max-width:100%;border-radius:14px"><br><button id=dropPhoto>Убрать фото</button></div><label class=muted><input type=checkbox id=relay> Разрешить загрузку открытых рецептов через Jina Reader и фото через wsrv.nl на этом устройстве</label><small class=muted id=relayHelp>Сервисы получают публичные ссылки. Не вставляйте ссылки с личными данными. Выбор запомнится в браузере.</small><details style="margin-top:10px"><summary style="display:block;min-height:auto;padding:8px">Другие способы загрузки ▾</summary><label>Открыть рецепт из HTML-файла<input type=file id=recipeHTML accept=".html,.htm,text/html"></label></details></section>'
+const povScript="// Загрузчик для личной книги. Принимает только номер открытого рецепта «Поварёнка».\nfunction doGet(e) {\n  function reply(value) {\n    return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON)\n  }\n  const id = String(e.parameter.id || '')\n  if (!/^[1-9]\\d{0,7}$/.test(id)) return reply({error:'id'})\n  const url = 'https://www.povarenok.ru/recipes/show/' + id + '/'\n  const options = {followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true}\n  const page = UrlFetchApp.fetch(url,options)\n  if (page.getResponseCode() !== 200) return reply({error:'page',status:page.getResponseCode()})\n  const html = page.getContentText(/charset=[\"']?utf-8/i.test(page.getContentText().slice(0,2000)) ? 'UTF-8' : 'windows-1251')\n  const main = html.match(/<h1\\b[^>]*itemprop=\"name\"[\\s\\S]*?<\\/h1>/i)\n  const ingredients = html.match(/<li\\b[^>]*itemprop=\"recipeIngredient\"[^>]*>[\\s\\S]*?<\\/li>/gi) || []\n  const steps = html.match(/<li\\b[^>]*class=\"cooking-bl\"[^>]*>[\\s\\S]*?<\\/li>/gi) || []\n  if (!main || !ingredients.length || !steps.length) return reply({error:'layout'})\n  const cover = html.match(/<img itemprop=\"image\" src=\"(https:\\/\\/www\\.povarenok\\.ru\\/data\\/cache\\/[a-z0-9_/-]+\\.(?:jpg|jpeg|webp|png))\"/i)\n  const category = html.match(/<[^>]+itemprop=\"recipeCategory\"[^>]*>[^<]+<\\/[^>]+>/i)\n  const fragment = main[0] + (category ? category[0] : '') + '<ul>' + ingredients.join('') + '</ul><ul itemprop=\"recipeInstructions\">' + steps.join('') + '</ul>'\n  return reply({id,fragment,cover:cover ? cover[1] : ''})\n}"
+function loaderURL(text){
+ const m=/^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,250})\/exec\/?$/.exec(String(text||'').trim())
+ return m?'https://script.google.com/macros/s/'+m[1]+'/exec':''
+}
+function privateLoader(){
+ try{return loaderURL(localStorage.getItem('povarenok-loader'))}catch{return ''}
+}
+async function directPov(endpoint,url){
+ if(!loaderURL(endpoint)||!povAddress(url))throw Error()
+ const id=url.split('/').at(-2)
+ const data=JSON.parse(await linkRead(endpoint+'?id='+id,false,false,55000))
+ if(data.id!==id||typeof data.fragment!=='string')throw Error('loader')
+ const result=readRecipe(data.fragment,url)
+ if(!result.fields.title||!result.fields.original||!result.fields.steps)throw Error('loader')
+ result.photo=povImage(data.cover)
+ return result
+}
+function setupLoader(){
+ pop('Загрузка с Поварёнка','<p>Личный загрузчик обращается к Поварёнку через Google Apps Script. Он получает только номер открытого рецепта. Текст передаётся в редактор, фотография показывается с сайта.</p><details><summary style="display:block;min-height:auto;padding:12px">Как подключить один раз ▾</summary><ol><li>Скопируйте код ниже. Откройте <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Google Apps Script</a> и создайте проект.</li><li>Замените начальный код скопированным и сохраните проект.</li><li>Выберите «Начать развертывание» → «Новое развертывание» → «Веб-приложение». Выполнять от вашего имени. Доступ — «Все», включая пользователей без входа.</li><li>Разверните проект. Разрешение на внешние запросы нужно для получения страницы. Не предоставляйте доступ к файлам Диска. Скопируйте URL веб-приложения, заканчивающийся на /exec.</li></ol><p>Любой, у кого есть адрес, сможет запрашивать открытые рецепты за счёт вашей квоты Google. Не публикуйте его. Если не хотите открывать такой доступ, пропустите настройку.</p><textarea id=loaderCode readonly>'+esc(povScript)+'</textarea><button id=copyLoader>Скопировать код</button></details><label>Адрес вашего веб-приложения<input type=url id=loaderAddress autocomplete=off placeholder="https://script.google.com/macros/s/…/exec"></label><p class=muted>Используйте только свой адрес. Проверим на рецепте № 114181, затем сохраним адрес в этом браузере. На другом устройстве достаточно вставить тот же адрес.</p><button class=btn id=testLoader>Проверить и подключить</button> <button id=forgetLoader>Отключить</button><p role=status id=loaderState></p>')
+ const input=$('#loaderAddress'),status=$('#loaderState'),test=$('#testLoader'),forget=$('#forgetLoader')
+ input.value=privateLoader()
+ forget.hidden=!input.value
+ $('#copyLoader').onclick=async()=>{
+  try{await navigator.clipboard.writeText(povScript);$('#copyLoader').textContent='Код скопирован'}catch{$('#loaderCode').select()}
+ }
+ forget.onclick=()=>{
+  localStorage.removeItem('povarenok-loader')
+  input.value='';forget.hidden=true;status.textContent='Адрес удалён с этого устройства.'
+ }
+ test.onclick=async()=>{
+  const address=loaderURL(input.value)
+  if(!address){status.textContent='Нужен адрес Google Apps Script с окончанием /exec.';return}
+  test.disabled=input.disabled=forget.disabled=true
+  status.textContent='Проверяем загрузку…'
+  try{
+   const r=await directPov(address,'https://www.povarenok.ru/recipes/show/114181/')
+   if(!dlg.open||!test.isConnected)return
+   if(!/гнезда счастья/i.test(norm(r.fields.title)))throw Error()
+   localStorage.setItem('povarenok-loader',address)
+   forget.hidden=false
+   status.textContent='Подключено. Получен рецепт «'+r.fields.title+'». Теперь вставляйте ссылки через «+».'
+  }catch{status.textContent='Подключение не подтверждено. Проверьте адрес, доступ без входа и разрешение на внешние запросы. Настройки не изменены.'}
+  finally{test.disabled=input.disabled=forget.disabled=false}
+ }
+}
+
 function recipeAddress(raw){
  if(typeof raw==='string'&&/^(?:http:\/\/)?(?:www\.|m\.)?povarenok\.ru\/recipes\/(?:print|show)\/\d+\/?(?:[?#].*)?$/i.test(raw))raw='https://'+raw.replace(/^http:\/\//i,'')
  const url=publicLink(raw),u=new URL(url)
@@ -656,6 +703,7 @@ function linkEditor(){
  const form=$('#editor'),input=$('#recipeLink'),state=$('#linkState'),button=$('#fetchRecipe'),photo=$('#linkPhoto'),relay=$('#relay')
  const paste=$('#paste').parentElement,live=()=>dlg.open&&form.isConnected
  try{relay.checked=localStorage.getItem('recipe-public-links')==='yes'}catch{}
+ if(privateLoader())input.placeholder='Поварёнок подключён · вставьте ссылку'
  const updateHelp=()=>{$('#relayHelp').hidden=relay.checked}
  updateHelp()
  relay.onchange=()=>{
@@ -679,8 +727,9 @@ function linkEditor(){
   if(duplicate&&!confirm('В книге уже есть «'+duplicate.title+'» с этой ссылкой. Создать ещё один рецепт?'))return
   const used=form.linkImage||form.sourcePhoto||$('#pic').files.length||[...new FormData(form)].some(([k,v])=>k!=='category'&&(k!=='url'||v!==url)&&v)
   if(used&&!confirm('Заменить заполненные поля и фото в черновике новым рецептом?'))return
+  const loader=!file&&povAddress(url)&&privateLoader()
   const allowed=relay.checked
-  if(!file&&!allowed&&povAddress(url)){
+  if(!file&&!loader&&!allowed&&povAddress(url)){
    state.textContent='Для Поварёнка разрешите загрузку через Jina Reader ниже. Достаточно сделать это один раз.'
    relay.focus()
    return
@@ -690,7 +739,10 @@ function linkEditor(){
   try{
    let result=fromFile
    if(!file){
-    if(allowed&&povAddress(url))result=await povRecipe(url,live,state)
+    if(loader){
+     state.textContent='Читаем Поварёнок через ваш загрузчик…'
+     result=await directPov(loader,url)
+    }else if(allowed&&povAddress(url))result=await povRecipe(url,live,state)
     else try{result=readRecipe(await linkRead(url),url)}
     catch(e){
      if(!allowed||!live())throw e
@@ -700,7 +752,7 @@ function linkEditor(){
    }
    if(!live())return
    let img=result.embedded||''
-   const remote=allowed&&povAddress(url)?povImage(result.photo):''
+   const remote=(loader||allowed)&&povAddress(url)?povImage(result.photo):''
    if(result.photo&&!remote){
     state.textContent='Загружаем фото…'
     try{img=await linkRead(result.photo,true)}catch{
@@ -730,7 +782,7 @@ function linkEditor(){
   }catch(err){
    if(!live())return
    if(!used)form.elements.namedItem('url').value=url
-   state.textContent=importMessage(err)+' '+(!allowed?'Для открытого рецепта разрешите загрузку ниже.':'Ссылка осталась в поле.')
+   state.textContent=loader?'Ваш загрузчик не вернул рецепт. Проверьте подключение в настройках.':allowed&&povAddress(url)?importMessage(err)+' Можно подключить независимую загрузку в разделе «Настройки» → «Загрузка с Поварёнка».':importMessage(err)+' '+(!allowed?'Для открытого рецепта разрешите загрузку ниже.':'Ссылка осталась в поле.')
   }finally{local.disabled=button.disabled=input.disabled=relay.disabled=form.inert=paste.inert=photo.inert=false}
  }
 }
