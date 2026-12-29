@@ -63,17 +63,17 @@ function icon(k,s){return '<span class="'+k+'" title="'+labels[k]+'"><svg viewBo
 Object.assign(paths,{book:'M12 6Q6 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14',ice:'M5 10h14M5 20V4q0-2 2-2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2M8 6v1m0 6v3',fav:'M12 21L3 12C-3 4 8 0 12 7c4-7 15-3 9 5Z',me:'M9 5l1-3h4l1 3 2 1 3-.5 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5L2 15l2-2v-2L2 9l2-3.5 3 .5ZM8.5 12a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',hide:'M2 9Q12 21 22 9M6 13l-2 3m8-1v4m6-6 2 3'})
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toLowerCase().replaceAll('ё','е'),svg=k=>icon(k,'').replace('undefined',k),dlg=$('dialog')
 let B=seed,db,page=0,q='',filter='',cat='',wanted=[],stock=false,arch=false
-const defs='Яйца:яйц|яиц|желт|белок яй;Творог:творог|творожок;Творожный сыр:творожный сыр|сыр творож;Молоко:молок;Сметана:сметан;Йогурт:йогурт;Кефир:кефир;Сыр:сыр |сыр$|пармез|моцар|мацар|халуми|фета;Курица:куриц|курин|куроч;Индейка:индей|индюш;Фарш:фарш;Печень:печен[ьи];Рыба:хек|минтай|рыб|тун[еца]|форел|лосос;Креветки:кревет;Кабачок:кабач|цукини;Морковь:морков;Лук:лук;Чеснок:чеснок;Огурцы:огур;Томаты:помид|томат|черри;Зелень:зелень|петруш|укроп;Шпинат:шпинат;Тыква:тыкв[ауые]($| )|тыкв —;Картофель:карто;Грибы:шампин|лисич|гриб;Авокадо:авокад;Свёкла:свекл;Капуста:капуст|брокколи;Баклажан:баклаж;Яблоки:яблок;Банан:банан;Груша:груш;Манго:манго;Киви:киви;Ягоды:ягод|голубик|малин|черник|клубник;Лимон:лимон;Апельсин:апельсин;Овсянка:овсян|геркулес;Мука:мук[аиу];Рис:рис |рис$;Гречка:греч;Киноа:киноа;Булгур:булгур;Хлеб:хлеб|багет;Чиа:чиа;Лён:лен |льна|льнян;Какао:какао;Шоколад:шоколад;Орехи:орех|миндал|кешью|фундук;Мёд:мед;Финики:финик;Семечки:семеч;Паста:орзо|макарон'.split(';').map(x=>x.split(':'))
-defs.push(['Говядина','говя'],['Свинина','свинин'],['Утка','утк|утин'],['Ветчина','ветчин'],['Мидии','миди'],['Перец сладкий','болгарск|сладкий перец'],['Чечевица','чечевиц'],['Нут','нут[а ]|нут$'],['Фасоль','фасол'])
+const defs='Яйца:яйц|яиц|желт|белок яй;Творог:творог|творожок;Творожный сыр:творожный сыр|сыр творож;Молоко:молок;Сметана:сметан;Йогурт:йогурт;Кефир:кефир;Сыр:сыр |сыр$|пармез|моцар|мацар|халуми|фета;Птица:(?:^|[^а-я])(?:птиц|куриц|курин|куроч|курят|цыпл|индей|индюш|утк|утин|утят|грудк|крылышк|грудок|уток);Фарш:(?:^|[^а-я])фарш(?:а|ем|у|е|и)?(?=$|[^а-я]);Желе и желатин:(?:^|[^а-я])(?:желе(?=$|[^а-я])|желатин|агар|пектин);Печень:печен[ьи];Рыба:хек|минтай|рыб|тун[еца]|форел|лосос;Креветки:кревет;Кабачок:кабач|цукини;Морковь:морков;Лук:лук;Чеснок:чеснок;Огурцы:огур;Томаты:помид|томат|черри;Зелень:зелень|петруш|укроп;Шпинат:шпинат;Тыква:тыкв[ауые]($| )|тыкв —;Картофель:карто;Грибы:шампин|лисич|гриб;Авокадо:авокад;Свёкла:свекл;Капуста:капуст|брокколи;Баклажан:баклаж;Яблоки:яблок;Банан:банан;Груша:груш;Манго:манго;Киви:киви;Ягоды:ягод|голубик|малин|черник|клубник;Лимон:лимон;Апельсин:апельсин;Овсянка:овсян|геркулес;Мука:мук[аиу];Рис:рис |рис$;Гречка:греч;Киноа:киноа;Булгур:булгур;Хлеб:хлеб|багет;Чиа:чиа;Лён:лен |льна|льнян;Какао:какао;Шоколад:шоколад;Орехи:орех|миндал|кешью|фундук;Мёд:мед;Финики:финик;Семечки:семеч;Паста:орзо|макарон'.split(';').map(x=>[x.slice(0,x.indexOf(':')),x.slice(x.indexOf(':')+1)])
+defs.push(['Говядина','говя'],['Свинина','свинин'],['Ветчина','ветчин'],['Мидии','миди'],['Перец сладкий','болгарск|сладкий перец'],['Чечевица','чечевиц'],['Нут','нут[а ]|нут$'],['Фасоль','фасол'])
 const groups={
-'Мясо и птица':'Говядина Свинина Курица Индейка Утка Фарш Печень Ветчина',
+'Мясо и птица':'Говядина Свинина Птица Фарш Печень Ветчина',
 'Овощи, зелень и грибы':'Кабачок Морковь Лук Чеснок Огурцы Томаты Зелень Шпинат Тыква Картофель Грибы Авокадо Свёкла Капуста Баклажан Перец_сладкий',
 'Молочные продукты и яйца':'Яйца Творог Творожный_сыр Молоко Сметана Йогурт Кефир Сыр',
 'Рыба и морепродукты':'Рыба Креветки Мидии',
 'Фрукты и ягоды':'Яблоки Банан Груша Манго Киви Ягоды Лимон Апельсин Финики',
 'Крупы, бобовые и хлеб':'Овсянка Мука Рис Гречка Киноа Булгур Хлеб Паста Чечевица Нут Фасоль',
 'Орехи и семена':'Чиа Лён Орехи Семечки',
-'Для десертов':'Какао Шоколад Мёд',
+'Для десертов':'Какао Шоколад Мёд Желе_и_желатин',
 'Мои продукты':''}
 let term='',editing=false
 
@@ -89,7 +89,7 @@ saved.onsuccess=()=>{
  if(v?.uid&&v.book?.recipes){localBook=B;B=v.book;drive={uid:v.uid,email:v.email,file:v.file,key:v.key,checked:v.checked,edited:v.edited,revision:v.revision,remote:v.remote,conflict:v.conflict};dirty=v.pending||0;expired=true}
  start()
 }}}}catch{warn();start()}
-function go(i){term='';editing=false;page=i;arch=false;stock=false;wanted=[];q=cat=filter=portionFilter='';draw();scrollTo(0,0);if(i===3&&drive)refreshDates()}
+function go(i){term='';editing=false;page=i;arch=false;stock=i===1;wanted=[];q=cat=filter=portionFilter='';draw();scrollTo(0,0);if(i===3&&drive)refreshDates()}
 function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+click+'">'+t+'</button>'}
 function draw(){
 refreshSync()
@@ -107,48 +107,56 @@ function guide(){
  pop('Рецепты и порции','<p>Сердце добавляет блюдо в избранное, карандаш открывает редактор. Стрелка возвращает к списку.</p><p>Перечёркнутый глаз скрывает рецепт. Чтобы вернуть его, откройте «Настройки» → «Скрытые» и нажмите на открытый глаз в рецепте. Корзина удаляет рецепт после подтверждения.</p><p>Знак ≈ означает примерное число порций. Нажмите «Уточнить порции» и укажите, на сколько человек рассчитан исходный состав.</p><p>Если выход известен, сначала показан расчёт на четверых. Кнопки − и + меняют количество порций. «Оригинал» показывает исходные количества. Строки с точкой • проверьте вручную. КБЖУ указаны для подписанного объёма.</p>')
 }
 function storageHelp(){
- pop('Сохранение и вход','<p>До входа открыта местная книга. После входа вы увидите книгу выбранного аккаунта Google.</p><p>На личном телефоне перед входом отметьте «Запомнить на этом устройстве». Копия будет доступна всем, кто пользуется этим браузером.</p><p>Для сравнения без отправки нажмите «Проверить Google Диск» и подтвердите доступ Google, если появится запрос. ↑ отправляет ваши правки на Диск, ↓ получает обновления с Диска. Пока доступ действует, книга проверяется при возвращении в приложение и раз в минуту в открытой вкладке. Свежая версия загрузится сама, если нет местных правок. Закройте открытый рецепт для обновления.</p><p>Правки отправляются автоматически. Перед переходом на другое устройство дождитесь совпадения копий в настройках. Не редактируйте одновременно на двух устройствах.</p><p>У устройства показана дата версии файла или последней неотправленной правки. У Диска — дата файла при последней проверке. При различиях автоматическая передача приостановится. При необходимости откройте «Показать различия» и выберите, какую копию заменить. Предыдущая копия доступна в разделе «Дополнительно». Если отличается только избранное, отметки можно объединить.</p><p>«Скачать JSON» сохраняет копию книги. «Восстановить из JSON» заменяет текущую книгу. Для подсказок используйте раздел «Порции».</p>')
+ pop('Сохранение и вход','<p>До входа открыта местная книга. После входа вы увидите книгу выбранного аккаунта Google.</p><p>На личном телефоне перед входом отметьте «Запомнить на этом устройстве». Копия будет доступна всем, кто пользуется этим браузером.</p><p>Для сравнения без отправки нажмите «Проверить Google Диск» и подтвердите доступ Google, если появится запрос. «Сохранить сейчас» отправляет правки, если версия на Диске не менялась, ↓ получает обновления с Диска. Пока доступ действует, книга проверяется при возвращении в приложение и раз в минуту в открытой вкладке. Свежая версия загрузится сама, если нет местных правок. Закройте открытый рецепт для обновления.</p><p>Правки отправляются автоматически. Перед переходом на другое устройство дождитесь совпадения копий в настройках. Не редактируйте одновременно на двух устройствах.</p><p>У устройства показана дата версии файла или последней неотправленной правки. У Диска — дата файла при последней проверке. При различиях автоматическая передача приостановится. При необходимости откройте «Показать различия» и выберите, какую копию заменить. Предыдущая копия доступна в разделе «Дополнительно». Если отличается только избранное, отметки можно объединить.</p><p>«Скачать JSON» сохраняет копию книги. «Восстановить из JSON» заменяет текущую книгу. Для подсказок используйте раздел «Порции».</p>')
 }
 function legend(){pop('Время в минутах',Object.keys(labels).map(k=>'<p>'+icon(k,labels[k])+'</p>').join('')+'≈ Оценка. Этапы могут совпадать. Если итог неизвестен, блюдо не попадёт в быстрые. ◷ — отдельный этап по описанию, ? — до подачи неизвестно.')}
 const filters=['Завтрак','Обед','Ужин','До 15 мин','До 30 мин','С вечера','Духовка','Заготовки','Уже готовила','Без нагрева']
-function foods(r){let t=norm(r.original);return defs.filter(([n,re])=>new RegExp(re,'m').test(t)).map(x=>x[0]).concat(B.custom.filter(n=>t.includes(norm(n))))}
+const aliases=Object.assign(Object.create(null),{'курица':'Птица','индейка':'Птица','утка':'Птица','птица':'Птица','желе':'Желе и желатин','желатин':'Желе и желатин','желе и желатин':'Желе и желатин','фарш':'Фарш'})
+const foodAlias=n=>aliases[norm(n).trim()]||n
+const pantry=()=>[...new Set(B.stock.map(foodAlias))]
+const foodSearch=n=>n==='Птица'?' курица куриное филе индейка утка цыпленок':n==='Желе и желатин'?' агар пектин':''
+function foods(r){
+ const t=norm(r.original)
+ const whole=t.split(/[\n;]+/).filter(line=>!/(?:^|[^а-я])фарш(?:а|ем|у|е|и)?(?=$|[^а-я])/.test(line)&&!/(?:яйц|яиц|бульон)/.test(line)).join('\n')
+ return [...new Set(defs.filter(([n,re])=>new RegExp(re,'m').test(['Птица','Свинина','Говядина','Рыба'].includes(n)?whole:t)).map(x=>x[0]).concat(B.custom.filter(n=>foodAlias(n)===n&&t.includes(norm(n)))))]
+}
 function fridge(){
 B.omit??=[];B.sections??=[]
-$('#top').innerHTML='<nav>'+btn('Запасы · '+B.stock.length,'stock=false;fridge()',!stock)+btn('Хочу использовать · '+wanted.length,'stock=true;fridge()',stock)+'</nav><p class=muted>'+(stock?'В каждом рецепте должны быть все выбранные продукты.':'Отметьте, что есть дома. ')+'</p><input id=foodQuery placeholder="Поиск по продуктам" value="'+esc(term)+'" oninput="term=this.value;groupList()"><nav>'+btn(editing?'Готово':'Изменить список','editing=!editing;fridge()',editing)+btn('Добавить продукт','customFood()')+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav>'+(editing?'<p>Нажмите на продукт, чтобы скрыть его и убрать из запасов. Рецепты сохранятся. Скрытые продукты можно вернуть.</p>':'')+'<nav id=picked></nav><div id=groups></div><nav>'+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav><p class=muted>Сравниваем только распознанные продукты без учёта количества. Проверьте полный состав.</p>'
+$('#top').innerHTML='<nav>'+btn('Хочу использовать · '+wanted.length,'stock=true;fridge()',stock)+btn('Запасы · '+pantry().length,'stock=false;fridge()',!stock)+'</nav><p class=muted>'+(stock?'В каждом рецепте должны быть все выбранные продукты.':'Отметьте, что есть дома. ')+'</p><input id=foodQuery placeholder="Поиск по продуктам" value="'+esc(term)+'" oninput="term=this.value;groupList()"><nav>'+btn(editing?'Готово':'Изменить список','editing=!editing;fridge()',editing)+btn('Добавить продукт','customFood()')+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav>'+(editing?'<p>Нажмите на продукт, чтобы скрыть его и убрать из запасов. Рецепты сохранятся. Скрытые продукты можно вернуть.</p>':'')+'<nav id=picked></nav><div id=groups></div><nav>'+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav><p class=muted>Сравниваем только распознанные продукты без учёта количества. Проверьте полный состав.</p>'
 groupList()}
 function groupList(){
-const names=defs.map(x=>x[0]).concat(B.custom),sel=stock?wanted:B.stock
+const names=defs.map(x=>x[0]).concat(B.custom),sel=stock?wanted:pantry()
 $('#picked').innerHTML=sel.map(n=>btn(esc(n)+' ×','toggleFood('+names.indexOf(n)+')',true)).join('')
 $('#groups').innerHTML=Object.entries(groups).map(([name,raw],j)=>{
-let a=(raw?raw.split(' ').map(x=>x.replaceAll('_',' ')):[]).concat(B.custom.filter((_,k)=>(B.sections[k]??8)===j))
-let found=a.filter(n=>(editing||!B.omit.includes(n))&&norm(n+' '+name).includes(norm(term.trim())))
+let a=(raw?raw.split(' ').map(x=>x.replaceAll('_',' ')):[]).concat(B.custom.filter((n,k)=>foodAlias(n)===n&&!defs.some(([d])=>d===n)&&(B.sections[k]??8)===j))
+let found=a.filter(n=>(editing||!B.omit.includes(n))&&norm(n+' '+name+foodSearch(n)).includes(norm(term.trim())))
 if(!found.length)return ''
 return '<div class=products><small>'+a.filter(n=>sel.includes(n)).length+' выбрано</small><h3>'+name+'</h3><nav>'+found.map(n=>btn(esc(n)+(editing?(B.omit.includes(n)?' · Вернуть':' ×'):''),(editing?'hideFood':'toggleFood')+'('+names.indexOf(n)+')',editing?B.omit.includes(n):sel.includes(n))).join('')+'</nav></div>'
 }).join('')||'<p>Продукт не найден</p>'}
 function hideFood(i){
 let n=defs.map(x=>x[0]).concat(B.custom)[i]
 if(B.omit.includes(n))B.omit=B.omit.filter(x=>x!==n)
-else{B.omit.push(n);B.stock=B.stock.filter(x=>x!==n);wanted=wanted.filter(x=>x!==n)}
+else{B.omit.push(n);B.stock=B.stock.filter(x=>foodAlias(x)!==n);wanted=wanted.filter(x=>x!==n)}
 persist();fridge();results()}
 function customFood(){
 pop('Добавить продукт','<form id=foodForm><label>Продукт<input required maxlength=50 id=newFood></label><label>Категория<select id=section>'+Object.keys(groups).map((g,j)=>'<option value="'+j+'" '+(j===8?'selected':'')+'>'+g+'</option>').join('')+'</select></label><button class=btn>Добавить</button></form>')
 $('#foodForm').onsubmit=e=>{e.preventDefault();let n=$('#newFood').value.trim();if(!n)return
-let names=defs.map(x=>x[0]).concat(B.custom),existing=names.find(x=>norm(x)===norm(n))
+n=foodAlias(n);let names=defs.map(x=>x[0]).concat(B.custom),existing=names.find(x=>norm(x)===norm(n))
 if(existing)n=existing
 else{B.sections[B.custom.length]=Number($('#section').value);B.custom.push(n)}
-B.omit=B.omit.filter(x=>x!==n);let a=stock?wanted:B.stock;if(!a.includes(n))a.push(n)
+B.omit=B.omit.filter(x=>x!==n);if(!stock)B.stock=pantry();let a=stock?wanted:B.stock;if(!a.includes(n))a.push(n)
 term='';editing=false;dlg.close();persist();fridge();results()}}
-function toggleFood(i){let n=defs.map(x=>x[0]).concat(B.custom)[i],a=stock?wanted:B.stock;a.includes(n)?a.splice(a.indexOf(n),1):a.push(n);persist();fridge();results()}
+function toggleFood(i){if(!stock)B.stock=pantry();let n=defs.map(x=>x[0]).concat(B.custom)[i],a=stock?wanted:B.stock;a.includes(n)?a.splice(a.indexOf(n),1):a.push(n);if(!stock)persist();fridge();results()}
 function results(){
-let list=[]
+let list=[],available=pantry()
 B.recipes.forEach((r,i)=>{
 const t=norm(r.steps+' '+r.temperature+' '+r.time),a=foods(r),c=r.category,main=['Мясо','Птица','Овощи','Салаты','Рыба и морепродукты','Гарниры'].includes(c)
 const size=baseOf(r)||hint(r)
 if(![true,size===1,size===2,size===4,size>0&&![1,2,4].includes(size),!baseOf(r),!!hint(r)][+portionFilter])return
 if(!!r.hidden!==arch||page===2&&!r.fav||cat&&c!==cat||!norm([r.title,c,r.original,...a].join(' ')).includes(norm(q)))return
 if(filter&&![c==='Завтраки',main||c==='Супы',main||c==='Закуски',r.total>0&&r.total<=15,r.total>0&&r.total<=30,/ноч|вечер/.test(t),/духов|конвек|°c/.test(t)&&!t.includes('аэрогрил'),/контейнер|на ночь|на три порции/.test(t),r.done,/смузи|напиток|коктейль|чиа-пудинг/.test(norm(r.title))&&!/обжар|запек/.test(t)][filters.indexOf(filter)])return
-if(page===1&&(!wanted.every(x=>a.includes(x))||(!wanted.length&&!a.some(x=>B.stock.includes(x)))))return
-list.push({r,i,miss:a.filter(n=>!B.stock.includes(n))})
+if(page===1&&(!wanted.every(x=>a.includes(x))||(!wanted.length&&!a.some(x=>available.includes(x)))))return
+list.push({r,i,miss:a.filter(n=>!available.includes(n))})
 })
 if(page===1)list.sort((a,b)=>a.miss.length-b.miss.length)
 $('#count').textContent='Найдено · '+list.length
@@ -518,8 +526,8 @@ function takeHints(){
  for(const [r,n] of changes)r.portionHint=n
  persist();draw()
 }
-function checkButton(){
- return busy||!navigator.onLine?'<button disabled>Проверить Google Диск</button>':btn(expired?'Подтвердить доступ и проверить Диск':'Проверить Google Диск','checkDrive()',1)
+function checkButton(primary=true){
+ return busy||!navigator.onLine?'<button disabled>Проверить Google Диск</button>':btn(expired?'Подтвердить доступ и проверить Диск':'Проверить Google Диск','checkDrive()',primary)
 }
 function checkDrive(){
  if(!drive||drive.stale||busy||!navigator.onLine)return
@@ -618,11 +626,16 @@ function syncLabel(){
 }
 function transferButtons(){
  if(drive.conflict||drive.stale)return choicePanel()
- const up='↑ Отправить изменения на Google Диск'
+ const up=expired?'Подтвердить доступ и сохранить сейчас':'Сохранить сейчас на Google Диск'
+ if(dirty&&!drive.empty&&!drive.missing)return (busy||!navigator.onLine?'<button disabled>'+up+'</button>':btn(up,'saveNow()',1))+checkButton(false)
  if(expired||busy||!navigator.onLine)return checkButton()
  const disabled=t=>'<button disabled>'+t+'</button>'
  const active=busy||!navigator.onLine?disabled(syncLabel()):btn(syncLabel(),'syncAction()',1)
- return checkButton()+(dirty?btn(up,'syncAction()'):active)
+ return dirty?checkButton():checkButton()+active
+}
+function saveNow(){
+ if(!drive||!dirty||busy||drive.stale||drive.conflict||drive.empty||drive.missing||!navigator.onLine)return
+ return expired?loginBook():syncBook()
 }
 function syncAction(){
  if(!drive)return go(3)
@@ -664,7 +677,7 @@ function driveInfo(){
  const stamp=drive.checked?'Последняя проверка · '+fmt(drive.checked)+' (местное время)':'Дата проверки пока недоступна'
  const past=expired||drive.dateError||drive.failed||!navigator.onLine
  const state=syncIssue()||(busy?(dirty?'Сохраняем на Диск…':'Проверяем Диск…'):dirty?'Ожидает отправки на Диск':drive.file?'Копии совпадают по последней проверке':'Файл появится после первой правки')
- return '<div class="versions"><b>'+esc(state)+'</b><p>На этом устройстве <strong>'+fmt(localTime)+'</strong></p><p>На Google Диске'+(past&&remote?.modifiedTime?' (последние данные)':'')+' <strong>'+remoteTime+'</strong></p><div>'+stamp+(drive.dateError?' · Не удалось обновить дату':'')+'</div></div><nav class="transfer">'+transferButtons()+'</nav><p class=muted>'+((drive.conflict||drive.stale)?'Сравнение ничего не перезаписывает. Совпадающие книги подключатся автоматически.':dirty?'Проверка покажет различия без отправки правок. Для замены местной книги сначала проверьте Диск.':'Проверка покажет различия без замены книги. Загрузка применит новую версию с Диска.')+'</p><nav>'+btn('Выйти','leaveBook()')+'</nav>'
+ return '<div class="versions"><b>'+esc(state)+'</b><p>На этом устройстве <strong>'+fmt(localTime)+'</strong></p><p>На Google Диске'+(past&&remote?.modifiedTime?' (последние данные)':'')+' <strong>'+remoteTime+'</strong></p><div>'+stamp+(drive.dateError?' · Не удалось обновить дату':'')+'</div></div><nav class="transfer">'+transferButtons()+'</nav><p class=muted>'+((drive.conflict||drive.stale)?'Сравнение ничего не перезаписывает. Совпадающие книги подключатся автоматически.':dirty?'При сохранении версия проверяется автоматически. Если на Диске есть изменения, запись остановится.':'Проверка покажет различия без замены книги. Загрузка применит новую версию с Диска.')+'</p><nav>'+btn('Выйти','leaveBook()')+'</nav>'
 }
 function cacheBook(first=false,remove=false){
  if(!drive?.key)return
