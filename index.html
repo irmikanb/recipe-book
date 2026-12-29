@@ -216,7 +216,33 @@ function portionLabel(r){
  return n?'Порций '+(hint(r)?'≈ ':'')+n:'Порции не указаны'
 }
 let pendingCode=''
+function sharedRecipe(){
+ if(!location.hash.startsWith('#draft=')||dlg.open)return
+ const token=location.hash.slice(7)
+ try{
+  if(token.length>24000)throw Error()
+  const [id,title,foods,method,path]=decodeURIComponent(token).replaceAll('+',' ').split('~')
+  if(!/^\d+$/.test(id))throw Error()
+  const url='https://www.povarenok.ru/recipes/show/'+id+'/'
+  const original=foods.replaceAll('!','\n'),steps=method.replaceAll('!','\n')
+  const photo='https://www.povarenok.ru/data/cache/'+path
+  if(!povAddress(url)||!title||!original||!steps)throw Error()
+  if(B.recipes.some(r=>r.url===url)&&!confirm('Такая ссылка уже есть в книге. Открыть ещё один черновик?'))return
+  edit(-1)
+  const form=$('#editor')
+  for(const [k,v] of Object.entries({title,original,steps,url,category:'Прочее'}))form.elements.namedItem(k).value=v
+  $('#recipeLink').value=url
+  $('#linkState').textContent='Черновик из ссылки. Проверьте рецепт и выберите категорию перед сохранением.'
+  if(povImage(photo)){
+   form.sourcePhoto=photo
+   $('#linkPhoto img').src=photo
+   $('#linkPhoto').hidden=false
+  }
+  history.replaceState(history.state,'',location.pathname+location.search)
+ }catch{alert('Ссылка на черновик повреждена. Книга не изменилась.')}
+}
 function checkCode(){
+ if(location.hash.startsWith('#draft='))return sharedRecipe()
  if(!location.hash.startsWith('#p='))return
  pendingCode=location.hash.slice(3)
  history.replaceState(history.state,'',location.pathname+location.search)
@@ -460,7 +486,7 @@ function printVersion(text,url){
  const parts=[]
  let paragraph=''
  for(const s of lines.slice(end+1)){
-  if(/^(\*\s*\*\s*\*|---|##|©)|кулинарный рецепт с сайта/i.test(s))break
+  if(/^(\*\s*\*\s*\*|---|##|©|\*\*Этот рецепт\s*[-—–]?\s*участник)|кулинарный рецепт с сайта/i.test(s))break
   if(!s||/^(?:\[\!\[|!\[|\d+\.\s)/.test(s)){
    if(paragraph)parts.push(paragraph)
    paragraph=''
@@ -476,19 +502,35 @@ function printVersion(text,url){
 async function povRecipe(url,live,state){
  const raw='https://r.jina.ai/'+url
  const variants=[[raw.replace('/recipes/show/','/recipes/print/'),false],[raw,false],[raw,true]]
- let error
+ let error,networkProblem,received=false
  for(const [index,[address,html]] of variants.entries()){
   if(!live())throw Error()
   state.textContent=index?'Пробуем другой формат страницы…':'Читаем рецепт с Поварёнка…'
+  const wait=setTimeout(()=>{if(live())state.textContent='Сервис ещё читает страницу. Повторно нажимать не нужно.'},10000)
   try{
-   const text=await linkRead(address,false,html)
+   const text=await linkRead(address,false,html,index===0?55000:25000)
+   received=true
    const result=/^\s*</.test(text)?readRecipe(text,url):index===0?printVersion(text,url):povText(text,url)
    const {title,original,steps}=result.fields
    if(!title||!original||!steps)throw Error()
    return result
-  }catch(e){error=e}
+  }catch(e){
+   error=e
+   if([401,403,429].includes(e.status))throw e
+   if(e.name==='TimeoutError'||e instanceof TypeError||e.status)networkProblem=e
+   if(index===0&&e instanceof TypeError&&navigator.onLine)await new Promise(resolve=>setTimeout(resolve,1500))
+   if(!navigator.onLine)throw e
+  }finally{clearTimeout(wait)}
  }
- throw error
+ throw received?Error('parse'):networkProblem||error
+}
+function importMessage(e){
+ if(!navigator.onLine)return 'Нет подключения к интернету.'
+ if(e.status===429)return 'Сервис временно ограничил число запросов. Подождите минуту.'
+ if(e.status)return 'Сервис загрузки вернул ошибку HTTP '+e.status+'.'
+ if(e.name==='TimeoutError')return 'Сервис не успел получить рецепт.'
+ if(e instanceof TypeError)return 'Браузер не получил ответ от сервиса загрузки.'
+ return 'Ответ получен, но состав и шаги не распознаны.'
 }
 
 function publicLink(value,base){
@@ -498,9 +540,9 @@ function publicLink(value,base){
  u.hash=''
  return u.href
 }
-async function linkRead(url,photo=false,reader=false){
- const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(reader?22000:16000):undefined,headers:reader?{'X-Return-Format':'html'}:{}})
- if(!res.ok||!res.body)throw Error()
+async function linkRead(url,photo=false,reader=false,timeout=reader?22000:16000){
+ const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(timeout):undefined,headers:reader?{'X-Return-Format':'html'}:{}})
+ if(!res.ok||!res.body)throw Object.assign(Error(),{status:res.status})
  const type=res.headers.get('content-type')||''
  if(photo&&!/^image\/(?:jpeg|png|webp|avif|gif)\b/i.test(type))throw Error()
  const stream=res.body.getReader(),chunks=[]
@@ -688,7 +730,7 @@ function linkEditor(){
   }catch(err){
    if(!live())return
    if(!used)form.elements.namedItem('url').value=url
-   state.textContent=(err.name==='TimeoutError'?'Сайт долго не отвечает. ':err instanceof TypeError?'Нет доступа к странице. ':'Не удалось найти состав и шаги. ')+(!allowed?'Поставьте галочку ниже и снова нажмите «Загрузить рецепт». ':'')+ (allowed?'Ссылка осталась в поле. Попробуйте загрузить ещё раз.':'')
+   state.textContent=importMessage(err)+' '+(!allowed?'Для открытого рецепта разрешите загрузку ниже.':'Ссылка осталась в поле.')
   }finally{local.disabled=button.disabled=input.disabled=relay.disabled=form.inert=paste.inert=photo.inert=false}
  }
 }
