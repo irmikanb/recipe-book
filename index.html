@@ -430,11 +430,137 @@ function port(i,n){
  $('#amount').innerHTML='<b>'+msg+'</b>'+text.split('\n').filter(l=>!/^Порции не указаны$/i.test(l.trim())).map(x=>'<label><input type=checkbox> '+esc(x)+'</label>').join('')
 }
 function change(i,k){let r=B.recipes[i];if(k===2){if(!confirm('Удалить рецепт без возможности отмены?'))return;B.recipes.splice(i,1)}else if(k)r.hidden=!r.hidden;else r.done=!r.done;persist();dlg.close();draw()}
+const linkUI='<section id="fromLink" style="border-bottom:1px solid #dfe6dc;padding-bottom:12px"><label>Рецепт по ссылке<input type=url id=recipeLink placeholder="https://…" autocomplete=off></label><label class=muted><input type=checkbox id=relay> Если сайт не открывается напрямую, разрешаю передать публичную ссылку Jina Reader, а адрес фото — wsrv.nl. Только для открытых страниц без личных данных.</label><button class=btn id=fetchRecipe>Загрузить рецепт</button><p id=linkState role=status></p><div id=linkPhoto hidden><img alt="Фото блюда" style="max-width:100%;border-radius:14px"><br><button id=dropPhoto>Убрать фото</button></div></section>'
+function publicLink(value,base){
+ if(!value||typeof value!=='string')throw Error()
+ const u=new URL(value.trim(),base)
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!u.hostname.includes('.')||/(\.local|\.internal|\.localhost|\.lan|\.home|\d+)\.?$/i.test(u.hostname)||/[?&](?:access_token|token|key|auth|signature|code|password)=/i.test(u.search))throw Error()
+ u.hash=''
+ return u.href
+}
+async function linkRead(url,photo=false,reader=false){
+ const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(reader?25000:12000),headers:reader?{'X-Return-Format':'html'}:{}})
+ if(!res.ok||!res.body)throw Error()
+ const type=res.headers.get('content-type')||''
+ if(photo&&!/^image\/(?:jpeg|png|webp|avif|gif)\b/i.test(type))throw Error()
+ const stream=res.body.getReader(),chunks=[]
+ let size=0
+ while(true){
+  const {done,value}=await stream.read()
+  if(done)break
+  if((size+=value.length)>(photo?10000000:5000000)){await stream.cancel();throw Error()}
+  chunks.push(value)
+ }
+ const blob=new Blob(chunks,{type})
+ if(!photo)return new TextDecoder(type.match(/charset=["']?([\w-]+)/i)?.[1]||'utf-8').decode(await blob.arrayBuffer())
+ const img=await createImageBitmap(blob)
+ try{
+  const c=document.createElement('canvas'),s=Math.min(1,600/Math.max(img.width,img.height))
+  c.width=Math.max(1,img.width*s);c.height=Math.max(1,img.height*s)
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+  return c.toDataURL('image/webp',.8)
+ }finally{img.close()}
+}
+function readRecipe(html,url){
+ // Keep all external markup inert. Only plain text and a validated image URL leave this template.
+ const template=document.createElement('template')
+ template.innerHTML=html
+ const doc=template.content,one=s=>doc.querySelector(s),value=e=>e?.getAttribute('content')||e?.textContent||''
+ const clean=x=>{
+  if(typeof x!=='string'&&typeof x!=='number')return ''
+  const t=document.createElement('template')
+  t.innerHTML=String(x).replace(/<br\s*\/?>|<\/(?:li|p)>/gi,'\n')
+  return t.content.textContent.replace(/[ \t\u00a0]+/g,' ').replace(/\n\s*\n/g,'\n').trim()
+ }
+ const list=(x,n=0)=>n>15?[]:Array.isArray(x)?x.flatMap(y=>list(y,n+1)):x&&typeof x==='object'?list(x.itemListElement||x.text||x.name,n+1):[clean(x)].filter(Boolean)
+ let recipe={},best=0
+ for(const script of doc.querySelectorAll('script[type*="ld+json" i]')){
+  let obj
+  try{obj=JSON.parse(script.textContent.trim())}catch{continue}
+  const todo=[obj]
+  while(todo.length){
+   const item=todo.pop()
+   if(!item||typeof item!=='object')continue
+   if([item['@type']].flat().some(x=>/(^|\/)Recipe$/i.test(x))){
+    const score=1+(item.recipeIngredient?2:0)+(item.recipeInstructions?2:0)
+    if(score>best){best=score;recipe=item}
+   }
+   for(const v of Object.values(item))if(v&&typeof v==='object')todo.push(v)
+  }
+ }
+ const many=s=>[...doc.querySelectorAll(s)].map(e=>clean(value(e))).filter(Boolean)
+ const pick=(data,selectors)=>{
+  const items=list(data)
+  if(items.length)return items.join('\n')
+  for(const s of selectors){const found=many(s);if(found.length)return found.join('\n')}
+  return ''
+ }
+ const original=pick(recipe.recipeIngredient||recipe.ingredients,['[itemprop~="recipeIngredient"]','.wprm-recipe-ingredient','.ingredients li','.recipe-ingredients li','[itemprop="ingredients"]'])
+ const steps=pick(recipe.recipeInstructions,['.wprm-recipe-instruction-text','[itemprop~="recipeInstructions"] li','[itemprop~="recipeInstructions"]','.instructions li','.recipe-steps li'])
+ if(!original&&!steps)throw Error()
+ const title=clean(recipe.name)||clean(value(one('h1')))||clean(value(one('meta[property="og:title"]')))
+ const tips=clean(recipe.description)||clean(value(one('meta[property="og:description"]')))
+ let image=[recipe.image].flat()[0],photo=''
+ try{photo=publicLink((typeof image==='object'?image?.url||image?.contentUrl:image)||one('meta[property="og:image"]')?.content||one('img[itemprop="image"]')?.getAttribute('src'),url)}catch{}
+ const duration=String(recipe.totalTime||one('[itemprop="totalTime"]')?.getAttribute('datetime')||'').match(/^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?$/i)
+ const total=duration?(+duration[1]||0)*1440+(+duration[2]||0)*60+(+duration[3]||0):0
+ const portions=list(recipe.recipeYield||value(one('[itemprop="recipeYield"]'))).join(' ').match(/^([1-9]\d{0,2})(?:\s*(?:порци[ияйю]|servings?))?$/i)
+ const category=cats.find(c=>list(recipe.recipeCategory).some(v=>norm(v)===norm(c)))||'Прочее'
+ return {photo,fields:{title,original,steps,tips,url,category,total:total||'',time:total?total+' мин':'',base:portions?.[1]||''}}
+}
+function linkEditor(){
+ const form=$('#editor'),input=$('#recipeLink'),state=$('#linkState'),button=$('#fetchRecipe'),photo=$('#linkPhoto'),relay=$('#relay')
+ const paste=$('#paste').parentElement,live=()=>dlg.open&&form.isConnected
+ $('#dropPhoto').onclick=()=>{photo.hidden=true;form.linkImage='';photo.querySelector('img').removeAttribute('src')}
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();button.click()}}
+ button.onclick=async()=>{
+  let url
+  try{url=publicLink(input.value)}catch{state.textContent='Вставьте полную публичную ссылку https:// без паролей и кодов доступа.';return}
+  const duplicate=B.recipes.find(r=>r.url&&r.url.split('#')[0]===url)
+  if(duplicate&&!confirm('В книге уже есть «'+duplicate.title+'» с этой ссылкой. Создать ещё один рецепт?'))return
+  const used=form.linkImage||$('#pic').files.length||[...new FormData(form)].some(([k,v])=>k!=='category'&&(k!=='url'||v!==url)&&v)
+  if(used&&!confirm('Заменить заполненные поля и фото в черновике новым рецептом?'))return
+  const allowed=relay.checked
+  button.disabled=input.disabled=relay.disabled=form.inert=paste.inert=photo.inert=true
+  state.textContent='Читаем страницу…'
+  try{
+   let result
+   try{result=readRecipe(await linkRead(url),url)}
+   catch{
+    if(!allowed||!live())throw Error()
+    state.textContent='Пробуем через Jina Reader…'
+    result=readRecipe(await linkRead('https://r.jina.ai/'+url,false,true),url)
+   }
+   if(!live())return
+   let img=''
+   if(result.photo){
+    state.textContent='Загружаем фото…'
+    try{img=await linkRead(result.photo,true)}catch{
+     if(allowed&&live())try{img=await linkRead('https://wsrv.nl/?w=600&output=webp&url='+encodeURIComponent(result.photo),true)}catch{}
+    }
+   }
+   if(!live())return
+   form.reset()
+   for(const [k,v] of Object.entries(result.fields))form.elements.namedItem(k).value=v
+   form.linkImage=img;photo.hidden=!img
+   if(img)photo.querySelector('img').src=img
+   const missing=Object.entries({title:'название',original:'ингредиенты',steps:'шаги',photo:'фото'}).filter(([k])=>!(k==='photo'?img:result.fields[k])).map(([,v])=>v)
+   state.textContent='Черновик готов. '+(missing.length?'Добавьте вручную — '+missing.join(', ')+'. ':'')+'Проверьте поля и категорию, затем нажмите «Сохранить».'
+  }catch{
+   if(!live())return
+   if(!used||(!form.elements.title.value&&!form.elements.original.value&&!form.elements.steps.value&&!form.linkImage))form.elements.namedItem('url').value=url
+   state.textContent='Не удалось прочитать рецепт. '+(!allowed?'Для открытого сайта можно разрешить загрузку через сервисы выше и повторить. ':'')+'Можно вставить текст ниже и выбрать фото с устройства.'
+  }finally{button.disabled=input.disabled=relay.disabled=form.inert=paste.inert=photo.inert=false}
+ }
+}
+
 function edit(i){
 if(reading){dlg.classList.remove('reader');dlg.removeAttribute('closedby')}
 let r=B.recipes[i]||{}
-pop(i<0?'Новый рецепт':'Изменить рецепт','<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn onclick="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Порций в исходном рецепте, если известно',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
-$('#editor').onsubmit=async e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target)),file=$('#pic').files[0]
+pop(i<0?'Новый рецепт':'Изменить рецепт',(i<0?linkUI:'')+'<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn onclick="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Порций в исходном рецепте, если известно',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
+if(i<0)linkEditor()
+$('#editor').onsubmit=async e=>{e.preventDefault();if(e.target.inert)return;let data=Object.fromEntries(new FormData(e.target)),file=$('#pic').files[0]
+if(e.target.linkImage)data.img=e.target.linkImage
 if(file){let img=await createImageBitmap(file),canvas=document.createElement('canvas'),s=Math.min(1,600/Math.max(img.width,img.height));canvas.width=img.width*s;canvas.height=img.height*s;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);data.img=canvas.toDataURL('image/webp',.8)}
 if(i>=0&&(data.original!==r.original||data.base!=(r.base??''))){
  if(data.original!==r.original){
