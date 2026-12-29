@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Моя книга рецептов</title>
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-D0aBooFyru59smDu6Ps5UuzG53I1B207Ub0VwZnNJwk=' https://accounts.google.com/gsi/client; script-src-attr 'none'; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data: https://www.povarenok.ru/data/ https://www.povarenok.ru/images/ https://povarenok.ru/data/ https://povarenok.ru/images/; connect-src https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/ https://accounts.google.com/gsi/ https://r.jina.ai https://wsrv.nl https://script.google.com/macros/s/ https://script.googleusercontent.com; frame-src https://accounts.google.com/gsi/; worker-src 'none'"><title>Моя книга рецептов</title>
 <style>
 *{box-sizing:border-box}body{padding-bottom:100px;margin:auto;max-width:990px;background:#faf9f3;color:#193e33;font:15px/1.45 system-ui,sans-serif;padding:24px 14px}h1{font:normal clamp(27px,7vw,37px) Georgia;margin:5px 0 16px}small{font-size:11px;letter-spacing:1.6px;font-weight:700;color:#5a7766}button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;background:none;padding:0}input{width:100%;padding:12px 15px;border-radius:14px;background:white;border:1px solid #dfe6dc;font-size:16px}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav button{padding:8px 11px;background:#e6ede1;border-radius:40px;font-size:13px}nav .on{background:#285b48;color:white}header{display:flex;justify-content:space-between;font-size:13px;margin:18px 2px 10px}header button{text-decoration:underline}details{background:white;border:1px solid #e8e8de;margin:9px 0;border-radius:16px;overflow:hidden}summary{cursor:pointer;list-style:none;padding:9px;display:grid;grid-template-columns:clamp(54px,17vw,86px) 1fr;gap:11px;align-items:center}summary::-webkit-details-marker{display:none}img{width:100%;height:100%;min-height:84px;max-height:112px;object-fit:cover;border-radius:11px}b{display:block;font-size:16px;line-height:1.23}aside{font-size:clamp(10px,2.95vw,12px);color:#586b61;margin-top:5px}section{display:flex;flex-wrap:wrap;gap:4px 11px;margin-top:8px;font-size:13px;font-weight:600}span{display:inline-flex;align-items:center;gap:4px}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.fire{color:#a3481c}.moon{color:#65499a}.cold{color:#216890}.ready{color:#166441}article{padding:5px 15px 20px;white-space:pre-line;font-size:14px}a{color:#225e45}#help{background:#e8eee1;padding:13px;border-radius:10px;font-size:13px}footer{font-size:12px;color:#597361} @media(max-width:365px){section{font-size:12px;gap:5px}aside{font-size:11px}summary{gap:7px}}
 
@@ -90,19 +90,19 @@ saved.onsuccess=()=>{
  start()
 }}}}catch{warn();start()}
 function go(i){term='';editing=false;page=i;arch=false;stock=i===1;wanted=[];q=cat=filter=portionFilter='';draw();scrollTo(0,0);if(i===3&&drive)refreshDates()}
-function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+click+'">'+t+'</button>'}
+function btn(t,click,on=false){return '<button class="'+(on?'on':'')+'" data-action="'+click+'">'+t+'</button>'}
 function draw(){
 refreshSync()
 $('footer').innerHTML=tabs.map((x,i)=>btn(svg(['book','ice','fav','me'][i])+'<br>'+x,'go('+i+')',page===i)).join('')
-$('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" onclick="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
-if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','arch=true;draw()')+btn('Уже готовила','go(0);filter=filters[8];draw()')+'</nav><h2>Импорт по ссылке</h2><button onclick="setupLoader()">Загрузка с Поварёнка</button><h2>Как пользоваться книгой</h2><nav><button onclick="legend()">Как читать время?</button><button onclick="guide()">Рецепты и порции</button><button onclick="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn onclick="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" onchange="importHints(this)"></label><details><summary style="display:block;min-height:auto;padding:14px">Дополнительно · резервные копии ▾</summary><article style="white-space:normal">'+(drive?.previous||drive?.key?btn('Скачать копию до последней замены','priorCopy()'):'')+'<p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn onclick="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" onchange="restore(this)"></label></article></details>';return}
+$('#root').innerHTML='<div class=row><h1>'+(arch?'Скрытые':page?tabs[page]:'Моя книга рецептов')+'</h1><button id=plus class=btn aria-label="Добавить" data-action="edit(-1)">+</button></div><div id=top></div><div id=body></div>'
+if(page===3&&!arch){$('#body').innerHTML='<p id=loginError>'+esc(notice)+'</p>'+cloudPanel()+'<p>'+B.recipes.length+' блюд</p><nav>'+btn('Добавить рецепт','edit(-1)',1)+btn(svg('hide')+' Скрытые','hiddenList()')+btn('Уже готовила','doneList()')+'</nav><p><button class=btn data-action="privacy()">Безопасность и конфиденциальность</button></p><h2>Импорт по ссылке</h2><button data-action="setupLoader()">Загрузка с Поварёнка</button><h2>Как пользоваться книгой</h2><nav><button data-action="legend()">Как читать время?</button><button data-action="guide()">Рецепты и порции</button><button data-action="storageHelp()">Сохранение и вход</button></nav><h2>Порции</h2><button class=btn data-action="importCode()">Ввести код подсказок</button><label>Загрузить подсказки по порциям<input type=file accept=".json" data-field="hints"></label><details><summary style="display:block;min-height:auto;padding:14px">Дополнительно · резервные копии ▾</summary><article style="white-space:normal">'+(drive?.previous||drive?.key?btn('Скачать копию до последней замены','priorCopy()'):'')+'<p>Файл JSON включает фотографии, заметки и запасы. Сохраните его перед очисткой браузера или сменой устройства.</p><button class=btn data-action="backup()">Скачать JSON</button><label>Восстановить из JSON<input type=file accept=".json" data-field="restore"></label></article></details>';return}
 if(page===1)fridge()
-$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" oninput="q=this.value;results()"><nav>'+filters.map((s,i)=>btn(s,'filter=filter===filters['+i+']?0:filters['+i+'];draw()',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" onchange="cat=this.value;results()"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!(layout??B.grid))+btn(svg('grid'),'view(true)',(layout??B.grid))+'</div><select aria-label="Порции" onchange="portionFilter=this.value;results()">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong></div><main></main>'
+$('#body').innerHTML='<input type=search placeholder="Найти блюдо или продукт" value="'+esc(q)+'" data-field="search"><nav>'+filters.map((s,i)=>btn(s,'flipFilter('+i+')',filter===s)).join('')+'</nav><div class="row tools"><select aria-label="Категория" data-field="cat"><option value="">Все категории</option>'+cats.map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select>'+btn(svg('list'),'view(false)',!(layout??B.grid))+btn(svg('grid'),'view(true)',(layout??B.grid))+'</div><select aria-label="Порции" data-field="portion">'+['Все порции','На одного','На двоих','На четверых','Другое количество','Нужно уточнить','Есть подсказка'].map((x,k)=>'<option value="'+k+'" '+(+portionFilter===k?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=row><strong id=count></strong></div><main></main>'
 results()}
 let layout
 try{layout=JSON.parse(localStorage.getItem('recipe-layout'))}catch{}
 function view(g){layout=g;try{localStorage.setItem('recipe-layout',JSON.stringify(g))}catch{}draw()}
-function pop(title,s){dlg.innerHTML='<div class=row><b>'+esc(title)+'</b><button onclick="dlg.close()">Закрыть</button></div>'+s;dlg.scrollTop=0;if(!dlg.open)dlg.showModal()}
+function pop(title,s){dlg.innerHTML='<div class=row><b>'+esc(title)+'</b><button data-action="closeDialog()">Закрыть</button></div>'+s;dlg.scrollTop=0;if(!dlg.open)dlg.showModal()}
 function guide(){
  pop('Рецепты и порции','<p>Сердце добавляет блюдо в избранное, карандаш открывает редактор. Стрелка возвращает к списку.</p><p>Перечёркнутый глаз скрывает рецепт. Чтобы вернуть его, откройте «Настройки» → «Скрытые» и нажмите на открытый глаз в рецепте. Корзина удаляет рецепт после подтверждения.</p><p>Знак ≈ означает примерное число порций. Нажмите «Уточнить порции» и укажите, на сколько человек рассчитан исходный состав.</p><p>Если выход известен, сначала показан расчёт на четверых. Кнопки − и + меняют количество порций. «Оригинал» показывает исходные количества. Строки с точкой • проверьте вручную. КБЖУ указаны для подписанного объёма.</p>')
 }
@@ -122,7 +122,7 @@ function foods(r){
 }
 function fridge(){
 B.omit??=[];B.sections??=[]
-$('#top').innerHTML='<nav>'+btn('Хочу использовать · '+wanted.length,'stock=true;fridge()',stock)+btn('Запасы · '+pantry().length,'stock=false;fridge()',!stock)+'</nav><p class=muted>'+(stock?'В каждом рецепте должны быть все выбранные продукты.':'Отметьте, что есть дома. ')+'</p><input id=foodQuery placeholder="Поиск по продуктам" value="'+esc(term)+'" oninput="term=this.value;groupList()"><nav>'+btn(editing?'Готово':'Изменить список','editing=!editing;fridge()',editing)+btn('Добавить продукт','customFood()')+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav>'+(editing?'<p>Нажмите на продукт, чтобы скрыть его и убрать из запасов. Рецепты сохранятся. Скрытые продукты можно вернуть.</p>':'')+'<nav id=picked></nav><div id=groups></div><nav>'+btn('К блюдам ↓','results();document.querySelector(&quot;main&quot;).scrollIntoView()',true)+'</nav><p class=muted>Сравниваем только распознанные продукты без учёта количества. Проверьте полный состав.</p>'
+$('#top').innerHTML='<nav>'+btn('Хочу использовать · '+wanted.length,'setWanted(true)',stock)+btn('Запасы · '+pantry().length,'setWanted(false)',!stock)+'</nav><p class=muted>'+(stock?'В каждом рецепте должны быть все выбранные продукты.':'Отметьте, что есть дома. ')+'</p><input id=foodQuery placeholder="Поиск по продуктам" value="'+esc(term)+'" data-field="food"><nav>'+btn(editing?'Готово':'Изменить список','editFoods()',editing)+btn('Добавить продукт','customFood()')+btn('К блюдам ↓','toMeals()',true)+'</nav>'+(editing?'<p>Нажмите на продукт, чтобы скрыть его и убрать из запасов. Рецепты сохранятся. Скрытые продукты можно вернуть.</p>':'')+'<nav id=picked></nav><div id=groups></div><nav>'+btn('К блюдам ↓','toMeals()',true)+'</nav><p class=muted>Сравниваем только распознанные продукты без учёта количества. Проверьте полный состав.</p>'
 groupList()}
 function groupList(){
 const names=defs.map(x=>x[0]).concat(B.custom),sel=stock?wanted:pantry()
@@ -166,7 +166,7 @@ let n=r.nutrition?.[0],nutrition=n?(r.nutritionReview?'До правок · ':''
 let night=/ноч|вечер/i.test(r.time+' '+r.steps)&&!r.total,tm=r.clock||[]
 let time=icon('hand',esc(tm[0]||'—'))+(night?icon('moon','ночь'):tm[1]?icon('fire',esc(tm[1])):r.time&&!/не указан/i.test(r.time)&&!r.total?'<span>◷ '+esc(r.time)+'</span>':'')+icon('ready',r.total?'≈'+Number(r.total)+' мин':night?'после ночи':'?')
 
-return '<details open><summary onclick="show('+i+');return false">'+bookImage(r,true)+'<div><b>'+esc(r.title)+'</b><section>'+time+'</section><aside>'+nutrition+'</aside>'+(page===1?'<div class=tag>'+(miss.length?'Проверьте · '+esc(miss.join(', ')):'Все распознанные продукты есть')+'</div>':'')+'</div></summary><button class=heart aria-label="Избранное" onclick="favorite('+i+')">'+(r.fav?'♥':'♡')+'</button>'+'</details>'
+return '<details open><summary data-action="show('+i+')">'+bookImage(r,true)+'<div><b>'+esc(r.title)+'</b><section>'+time+'</section><aside>'+nutrition+'</aside>'+(page===1?'<div class=tag>'+(miss.length?'Проверьте · '+esc(miss.join(', ')):'Все распознанные продукты есть')+'</div>':'')+'</div></summary><button class=heart aria-label="Избранное" data-action="favorite('+i+')">'+(r.fav?'♥':'♡')+'</button>'+'</details>'
 }).join('')||'<p class=empty>Здесь пока нет блюд. Проверьте выбор продуктов и фильтры.</p>'}
 function favorite(i){let r=B.recipes[i];r.fav=!r.fav;persist();results()}
 let reading=null
@@ -184,9 +184,9 @@ addEventListener('popstate',()=>{if(reading)returnList()})
 dlg.addEventListener('close',()=>{if(reading&&!dlg.open)history.back()})
 dlg.addEventListener('keydown',e=>{if(reading&&e.key==='Escape'){e.preventDefault();history.back()}})
 function recipeActions(i,r){
- const action=(name,path,click,pressed)=>'<button aria-label="'+name+'" title="'+name+'" onclick="'+click+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg></button>'
- return action('Назад','M20 12H4m7-7-7 7 7 7','history.back()')+
- action('Избранное','M12 21 3.6 12.5C-1 7 6 0 12 6.2 18 0 25 7 20.4 12.5Z',"favorite("+i+");this.setAttribute('aria-pressed',!!B.recipes["+i+"].fav)",!!r.fav)+
+ const action=(name,path,click,pressed)=>'<button aria-label="'+name+'" title="'+name+'" data-action="'+click+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg></button>'
+ return action('Назад','M20 12H4m7-7-7 7 7 7','back()')+
+ action('Избранное','M12 21 3.6 12.5C-1 7 6 0 12 6.2 18 0 25 7 20.4 12.5Z','markFav('+i+')',!!r.fav)+
  action('Изменить','M3 21l1-5L17 3a2.83 2.83 0 0 1 4 4L8 20zM15 5l4 4','edit('+i+')')+
  action(r.hidden?'Вернуть':'Скрыть',r.hidden?'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0':'M3 3l18 18M9 5Q17 3 22 12l-3 4M6 7l-4 5q6 10 15 6M9 9a4 4 0 0 0 6 6','change('+i+',1)')+
  action('Удалить','M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7','change('+i+',2)')
@@ -233,7 +233,7 @@ function sharedRecipe(){
   for(const [k,v] of Object.entries({title,original,steps,url,category:'Прочее'}))form.elements.namedItem(k).value=v
   $('#recipeLink').value=url
   $('#linkState').textContent='Черновик из ссылки. Проверьте рецепт и выберите категорию перед сохранением.'
-  if(povImage(photo)){
+  if(povImage(photo)&&!pref('hide-pov-images')){
    form.sourcePhoto=photo
    $('#linkPhoto img').src=photo
    $('#linkPhoto').hidden=false
@@ -463,7 +463,7 @@ function loaderURL(text){
  return m?'https://script.google.com/macros/s/'+m[1]+'/exec':''
 }
 function privateLoader(){
- try{return loaderURL(localStorage.getItem('povarenok-loader'))}catch{return ''}
+ try{return loaderURL(sessionStorage.getItem('povarenok-loader')||localStorage.getItem('povarenok-loader'))}catch{return ''}
 }
 async function directPov(endpoint,url){
  if(!loaderURL(endpoint)||!povAddress(url))throw Error()
@@ -476,19 +476,20 @@ async function directPov(endpoint,url){
  return result
 }
 function setupLoader(){
- pop('Загрузка с Поварёнка','<p>Личный загрузчик обращается к Поварёнку через Google Apps Script. Он получает только номер открытого рецепта. Текст передаётся в редактор, фотография показывается с сайта.</p><details><summary style="display:block;min-height:auto;padding:12px">Как подключить один раз ▾</summary><ol><li>Скопируйте код ниже. Откройте <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Google Apps Script</a> и создайте проект.</li><li>Замените начальный код скопированным и сохраните проект.</li><li>Выберите «Начать развертывание» → «Новое развертывание» → «Веб-приложение». Выполнять от вашего имени. Доступ — «Все», включая пользователей без входа.</li><li>Разверните проект. Разрешение на внешние запросы нужно для получения страницы. Не предоставляйте доступ к файлам Диска. Скопируйте URL веб-приложения, заканчивающийся на /exec.</li></ol><p>Любой, у кого есть адрес, сможет запрашивать открытые рецепты за счёт вашей квоты Google. Не публикуйте его. Если не хотите открывать такой доступ, пропустите настройку.</p><textarea id=loaderCode readonly>'+esc(povScript)+'</textarea><button id=copyLoader>Скопировать код</button></details><label>Адрес вашего веб-приложения<input type=url id=loaderAddress autocomplete=off placeholder="https://script.google.com/macros/s/…/exec"></label><p class=muted>Используйте только свой адрес. Проверим на рецепте № 114181, затем сохраним адрес в этом браузере. На другом устройстве достаточно вставить тот же адрес.</p><button class=btn id=testLoader>Проверить и подключить</button> <button id=forgetLoader>Отключить</button><p role=status id=loaderState></p>')
+ pop('Загрузка с Поварёнка','<p>Личный загрузчик обращается к Поварёнку через Google Apps Script. Он получает только номер открытого рецепта. Текст передаётся в редактор, фотография показывается с сайта.</p><details><summary style="display:block;min-height:auto;padding:12px">Как подключить один раз ▾</summary><ol><li>Скопируйте код ниже. Откройте <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Google Apps Script</a> и создайте проект.</li><li>Замените начальный код скопированным и сохраните проект.</li><li>Выберите «Начать развертывание» → «Новое развертывание» → «Веб-приложение». Выполнять от вашего имени. Доступ — «Все», включая пользователей без входа.</li><li>Разверните проект. Разрешение на внешние запросы нужно для получения страницы. Не предоставляйте доступ к файлам Диска. Скопируйте URL веб-приложения, заканчивающийся на /exec.</li></ol><p>Любой, у кого есть адрес, сможет запрашивать открытые рецепты за счёт вашей квоты Google. Не публикуйте его. Если не хотите открывать такой доступ, пропустите настройку.</p><textarea id=loaderCode readonly>'+esc(povScript)+'</textarea><button id=copyLoader>Скопировать код</button></details><label>Адрес вашего веб-приложения<input type=password id=loaderAddress autocomplete=new-password placeholder="https://script.google.com/macros/s/…/exec"></label><p class=muted>Используйте только свой адрес. Проверим на рецепте № 114181. По умолчанию адрес действует в этой вкладке. На другом устройстве достаточно вставить тот же адрес.</p><label><input type=checkbox id=keepLoader> Запомнить адрес после закрытия вкладки</label><button class=btn id=testLoader>Проверить и подключить</button> <button id=forgetLoader>Отключить</button><p role=status id=loaderState></p>')
  const input=$('#loaderAddress'),status=$('#loaderState'),test=$('#testLoader'),forget=$('#forgetLoader')
  input.value=privateLoader()
+ try{$('#keepLoader').checked=!!localStorage.getItem('povarenok-loader')}catch{}
  forget.hidden=!input.value
  $('#copyLoader').onclick=async()=>{
   try{await navigator.clipboard.writeText(povScript);$('#copyLoader').textContent='Код скопирован'}catch{$('#loaderCode').select()}
  }
  forget.onclick=()=>{
-  localStorage.removeItem('povarenok-loader')
+  if(!forgetLoader())return
   input.value='';forget.hidden=true;status.textContent='Адрес удалён с этого устройства.'
  }
  test.onclick=async()=>{
-  const address=loaderURL(input.value)
+  const address=loaderURL(input.value),rememberHere=$('#keepLoader').checked
   if(!address){status.textContent='Нужен адрес Google Apps Script с окончанием /exec.';return}
   test.disabled=input.disabled=forget.disabled=true
   status.textContent='Проверяем загрузку…'
@@ -496,7 +497,7 @@ function setupLoader(){
    const r=await directPov(address,'https://www.povarenok.ru/recipes/show/114181/')
    if(!dlg.open||!test.isConnected)return
    if(!/гнезда счастья/i.test(norm(r.fields.title)))throw Error()
-   localStorage.setItem('povarenok-loader',address)
+   if(!forgetLoader())return; (rememberHere?localStorage:sessionStorage).setItem('povarenok-loader',address)
    forget.hidden=false
    status.textContent='Подключено. Получен рецепт «'+r.fields.title+'». Теперь вставляйте ссылки через «+».'
   }catch{status.textContent='Подключение не подтверждено. Проверьте адрес, доступ без входа и разрешение на внешние запросы. Настройки не изменены.'}
@@ -516,7 +517,7 @@ function povImage(src){
 }
 function bookImage(r,tile=false){
  const embedded=/^data:image\/(?:webp|jpeg|png);base64,/.test(r.img)
- const src=embedded?r.img:povImage(r.sourcePhoto)
+ const src=embedded?r.img:pref('hide-pov-images')?'':povImage(r.sourcePhoto)
  if(!src)return tile?svg('book'):''
  return '<img '+(tile?'loading=lazy ':'')+'referrerpolicy="no-referrer" src="'+esc(src)+'" alt="'+(embedded?'':'Фото с Поварёнка')+'">'
 }
@@ -584,7 +585,7 @@ function publicLink(value,base){
  if(!value||typeof value!=='string')throw Error()
  const u=new URL(value.trim(),base)
  if(u.protocol!=='https:'||u.username||u.password||u.port||!u.hostname.includes('.')||/(\.local|\.internal|\.localhost|\.lan|\.home|\d+)\.?$/i.test(u.hostname)||/[?&](?:access_token|token|key|auth|signature|code|password)=/i.test(u.search))throw Error()
- u.hash=''
+ u.hash='';for(const k of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$|yclid$)/i.test(k))u.searchParams.delete(k)
  return u.href
 }
 async function linkRead(url,photo=false,reader=false,timeout=reader?22000:16000){
@@ -729,8 +730,8 @@ function linkEditor(){
   if(used&&!confirm('Заменить заполненные поля и фото в черновике новым рецептом?'))return
   const loader=!file&&povAddress(url)&&privateLoader()
   const allowed=relay.checked
-  if(!file&&!loader&&!allowed&&povAddress(url)){
-   state.textContent='Для Поварёнка разрешите загрузку через Jina Reader ниже. Достаточно сделать это один раз.'
+  if(!file&&!loader&&!allowed){
+   state.textContent='Для импорта по ссылке разрешите загрузку через Jina Reader ниже. Достаточно сделать это один раз.'
    relay.focus()
    return
   }
@@ -743,37 +744,30 @@ function linkEditor(){
      state.textContent='Читаем Поварёнок через ваш загрузчик…'
      result=await directPov(loader,url)
     }else if(allowed&&povAddress(url))result=await povRecipe(url,live,state)
-    else try{result=readRecipe(await linkRead(url),url)}
-    catch(e){
-     if(!allowed||!live())throw e
-     state.textContent='Читаем страницу через Jina Reader…'
-     result=readRecipe(await linkRead('https://r.jina.ai/'+url,false,true),url)
-    }
+    else result=readRecipe(await linkRead('https://r.jina.ai/'+url,false,true),url)
    }
    if(!live())return
    let img=result.embedded||''
    const remote=(loader||allowed)&&povAddress(url)?povImage(result.photo):''
-   if(result.photo&&!remote){
+   if(allowed&&!loader&&result.photo&&!remote){
     state.textContent='Загружаем фото…'
-    try{img=await linkRead(result.photo,true)}catch{
-     if(allowed&&live())try{img=await linkRead('https://wsrv.nl/?w=600&output=webp&url='+encodeURIComponent(result.photo),true)}catch{}
-    }
+    try{img=await linkRead('https://wsrv.nl/?w=600&output=webp&url='+encodeURIComponent(result.photo),true)}catch{}
    }
    if(!live())return
    form.reset()
    if(file)input.value=url
    for(const [k,v] of Object.entries(result.fields))form.elements.namedItem(k).value=v
    form.linkImage=img;form.sourcePhoto=remote
-   photo.hidden=!(img||remote)
+   photo.hidden=!(img||remote)||!!remote&&pref('hide-pov-images')
    const image=photo.querySelector('img')
    image.onerror=null
-   if(img||remote){
+   if((img||remote)&&!photo.hidden){
     image.onerror=()=>{if(live()){photo.hidden=true;state.textContent='Текст загружен. Сайт не отдал фото. Вы можете добавить своё.'}}
     image.src=img||remote
    }
    const missing=Object.entries({title:'название',original:'ингредиенты',steps:'шаги',photo:'фото'}).filter(([k])=>!(k==='photo'?img||remote:result.fields[k])).map(([,v])=>v)
    state.textContent='Черновик готов. '+(missing.length?'Добавьте вручную — '+missing.join(', ')+'. ':'')+'Проверьте поля и категорию, затем нажмите «Сохранить».'
-   if(remote)state.textContent+=' Фото с Поварёнка видно при подключении к интернету.'
+   if(remote&&!photo.hidden)state.textContent+=' Фото с Поварёнка видно при подключении к интернету.'
    if(!img&&!remote&&result.photo){
     const a=document.createElement('a')
     a.href=result.photo;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Открыть фото отдельно ↗'
@@ -790,7 +784,7 @@ function linkEditor(){
 function edit(i){
 if(reading){dlg.classList.remove('reader');dlg.removeAttribute('closedby')}
 let r=B.recipes[i]||{}
-pop(i<0?'Новый рецепт':'Изменить рецепт',(i<0?linkUI:'')+'<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn onclick="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Порций в исходном рецепте, если известно',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
+pop(i<0?'Новый рецепт':'Изменить рецепт',(i<0?linkUI:'')+'<details><summary style="display:block;min-height:auto;padding:14px">Вставить текст рецепта ▾</summary><textarea id=paste placeholder="Название, состав и приготовление с новых строк"></textarea><button class=btn data-action="parseText()">Разобрать для проверки</button></details><form id=editor>'+Object.entries({title:'Название',original:'Ингредиенты по одному на строку',steps:'Приготовление',time:'Время по рецепту',temperature:'Температура',total:'До подачи, минут, включая ожидание',base:'Порций в исходном рецепте, если известно',tips:'Советы',url:'Ссылка'}).map(([k,v])=>'<label>'+v+(['steps','original','tips'].includes(k)?'<textarea name='+k+'>'+esc(r[k])+'</textarea>':'<input '+(k==='title'?'required ':['total','base'].includes(k)?'type=number min=1 ':'')+'name='+k+' value="'+esc(r[k])+'">')+'</label>').join('')+'<label>Категория<select name=category>'+cats.map(x=>'<option '+(x===r.category?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Заменить фото<input type=file accept="image/*" id=pic></label><button class=btn>Сохранить</button></form>')
 if(i<0)linkEditor()
 $('#editor').onsubmit=async e=>{e.preventDefault();if(e.target.inert)return;let data=Object.fromEntries(new FormData(e.target)),file=$('#pic').files[0]
 if(e.target.linkImage)data.img=e.target.linkImage
@@ -818,6 +812,65 @@ function priorCopy(){
 function backup(book=B){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));a.download='MyRecipes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function restore(el){const session=drive;try{let b=JSON.parse(await el.files[0].text());if(session!==drive||busy)return alert("Повторите импорт после синхронизации");if(!Array.isArray(b.recipes)||!b.recipes.every(r=>typeof r.title==='string'&&typeof r.original==='string'&&(!r.img||/^data:image\/(png|jpeg|webp);base64,/.test(r.img))))throw Error();if(drive&&!b.recipes.length&&B.recipes.length)return alert('Пустой файл. Замена отменена.');if(confirm((drive?'Заменить книгу на Диске '+drive.email+'? ':'')+'Рецептов в файле — '+b.recipes.length+'. Заменить текущую базу?')){B=b;B.stock??=[];B.custom??=[];persist();go(0)}}catch{alert('Проверьте файл JSON')}}
 let drive=null,localBook,busy=false,dirty=0,timer,expired=false
+// Only actions declared here may be dispatched by the UI. No evaluation of markup.
+document.addEventListener('click',event=>{
+ const el=event.target.closest('[data-action]')
+ if(!el)return
+ const spec=el.dataset.action
+ const actions={go,edit,setupLoader,legend,guide,storageHelp,importCode,backup,priorCopy,view,customFood,toggleFood,hideFood,show,favorite,change,port,confirmSize,checkDrive,createFirstBook,chooseBook,takeHints,saveNow,syncAction,leaveBook,loginBook,privacy,
+  back:()=>history.back(),closeDialog:()=>dlg.close(),
+  hiddenList:()=>{arch=true;draw()},doneList:()=>{go(0);filter=filters[8];draw()},
+  flipFilter:i=>{filter=filter===filters[i]?0:filters[i];draw()},
+  setWanted:v=>{stock=v;fridge()},editFoods:()=>{editing=!editing;fridge()},
+  toMeals:()=>{results();$('main').scrollIntoView()},
+  markFav:i=>{favorite(i);el.setAttribute('aria-pressed',!!B.recipes[i].fav)},parseText}
+ const m=spec.match(/^([a-zA-Z]+)\(((?:-?\d+|true|false)?(?:,-?\d+)?)\)$/)
+ if(!m||!Object.hasOwn(actions,m[1]))return
+ event.preventDefault()
+ actions[m[1]](...(m[2]?m[2].split(',').map(x=>x==='true'?true:x==='false'?false:Number(x)):[]))
+})
+document.addEventListener('input',({target:t})=>{
+ if(t.dataset.field==='search'){q=t.value;results()}
+ if(t.dataset.field==='food'){term=t.value;groupList()}
+})
+document.addEventListener('change',({target:t})=>{
+ switch(t.dataset.field){
+  case 'hints':importHints(t);break
+  case 'restore':restore(t);break
+  case 'cat':cat=t.value;results();break
+  case 'portion':portionFilter=t.value;results();break
+ }
+})
+function pref(key){try{return localStorage.getItem(key)==='yes'}catch{return false}}
+function keepPref(key,on){
+ try{if(on)localStorage.setItem(key,'yes');else localStorage.removeItem(key);return true}
+ catch{alert('Браузер не сохранил настройку.');return false}
+}
+function forgetLoader(){
+ try{localStorage.removeItem('povarenok-loader');sessionStorage.removeItem('povarenok-loader');return true}
+ catch{alert('Не удалось удалить адрес. Проверьте настройки браузера.');return false}
+}
+function privacy(){
+ const state=!drive?'Открыта местная книга.':drive.key?'Книга с Диска запомнена на устройстве.':'Книга с Диска открыта без запоминания.'
+ const loader=privateLoader()
+ const toggle=(id,title,checked)=>'<label><input type=checkbox id="'+id+'" '+(checked?'checked':'')+'> '+title+'</label>'
+ pop('Безопасность и конфиденциальность',
+ '<h3>На этом устройстве</h3><p>'+state+' Местная книга и запомненная копия хранятся в браузере без отдельного пароля. Они доступны пользователям этого профиля. Скачанные файлы остаются после выхода.</p>'+
+ '<h3>Google Диск</h3><p>Запрашиваем доступ к файлам, созданным или открытым через приложение (drive.file). '+(drive?(expired?'Доступ нужно подтвердить.':'Открыт сеанс Google.'):'Сеанс книги не открыт.')+' Токен доступа не записывается в книгу.</p>'+
+ (drive?'<p>«Выйти» в настройках закрывает сеанс и удаляет запомненную копию и её резервную версию из браузера. Дождитесь отправки всех правок.</p>':'')+
+ '<p><a target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/connections">Проверить и отозвать доступ в Google</a></p>'+
+ '<h3>Загрузка рецептов</h3>'+toggle('allowPublic','Разрешить Jina Reader и wsrv.nl',pref('recipe-public-links'))+
+ '<p>Эти сервисы получают адрес страницы или фото. Не вставляйте личные ссылки. Выбор действует в этом браузере для новых запросов.</p>'+
+ toggle('onlineImages','Показывать фото с Поварёнка',!pref('hide-pov-images'))+
+ '<p>При показе фото сайт получает запрос браузера. Встроенные фотографии останутся видны.</p>'+
+ '<h3>Личный загрузчик</h3><p>'+(loader?'Подключён. Получает только номер рецепта. Удаление адреса здесь не выключает веб-приложение Google. Чтобы отключить его для всех, архивируйте развёртывание в Apps Script.':'Не подключён в этой вкладке.')+'</p>'+
+ (loader?'<button id="removeLoader">Удалить адрес из браузера</button>':'')+
+ '<p><a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Открыть Apps Script</a></p>')
+ $('#allowPublic').onchange=e=>{if(!keepPref('recipe-public-links',e.target.checked))e.target.checked=!e.target.checked}
+ $('#onlineImages').onchange=e=>{if(!keepPref('hide-pov-images',!e.target.checked))e.target.checked=!e.target.checked}
+ if(loader)$('#removeLoader').onclick=()=>{if(forgetLoader())privacy()}
+}
+
 const scope='https://www.googleapis.com/auth/drive.file'
 let notice=''
 function statusBook(s){notice=s;refreshSync()}
