@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-bzMyepQtEkmPVJjRjUf5qCdL83IXLFDmtgZCDGvJk6c=' https://accounts.google.com/gsi/client; script-src-attr 'none'; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data: https://www.povarenok.ru/data/ https://www.povarenok.ru/images/ https://povarenok.ru/data/ https://povarenok.ru/images/; connect-src https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/ https://accounts.google.com/gsi/ https://r.jina.ai https://wsrv.nl https://script.google.com/macros/s/ https://script.googleusercontent.com; frame-src https://accounts.google.com/gsi/; worker-src 'none'"><title>Моя книга рецептов</title>
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-Xn1bJ5iJtIdaOHhYa2P4ZqD4E0rldnD0BmqdnBG/7xs=' https://accounts.google.com/gsi/client; script-src-attr 'none'; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data: https://www.povarenok.ru/data/ https://www.povarenok.ru/images/ https://povarenok.ru/data/ https://povarenok.ru/images/; connect-src https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/ https://accounts.google.com/gsi/ https://r.jina.ai https://wsrv.nl https://script.google.com/macros/s/ https://script.googleusercontent.com; frame-src https://accounts.google.com/gsi/; worker-src 'none'"><title>Моя книга рецептов</title>
 <style>
 *{box-sizing:border-box}body{padding-bottom:100px;margin:auto;max-width:990px;background:#faf9f3;color:#193e33;font:15px/1.45 system-ui,sans-serif;padding:24px 14px}h1{font:normal clamp(27px,7vw,37px) Georgia;margin:5px 0 16px}small{font-size:11px;letter-spacing:1.6px;font-weight:700;color:#5a7766}button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;background:none;padding:0}input{width:100%;padding:12px 15px;border-radius:14px;background:white;border:1px solid #dfe6dc;font-size:16px}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav button{padding:8px 11px;background:#e6ede1;border-radius:40px;font-size:13px}nav .on{background:#285b48;color:white}header{display:flex;justify-content:space-between;font-size:13px;margin:18px 2px 10px}header button{text-decoration:underline}details{background:white;border:1px solid #e8e8de;margin:9px 0;border-radius:16px;overflow:hidden}summary{cursor:pointer;list-style:none;padding:9px;display:grid;grid-template-columns:clamp(54px,17vw,86px) 1fr;gap:11px;align-items:center}summary::-webkit-details-marker{display:none}img{width:100%;height:100%;min-height:84px;max-height:112px;object-fit:cover;border-radius:11px}b{display:block;font-size:16px;line-height:1.23}aside{font-size:clamp(10px,2.95vw,12px);color:#586b61;margin-top:5px}section{display:flex;flex-wrap:wrap;gap:4px 11px;margin-top:8px;font-size:13px;font-weight:600}span{display:inline-flex;align-items:center;gap:4px}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.fire{color:#a3481c}.moon{color:#65499a}.cold{color:#216890}.ready{color:#166441}article{padding:5px 15px 20px;white-space:pre-line;font-size:14px}a{color:#225e45}#help{background:#e8eee1;padding:13px;border-radius:10px;font-size:13px}footer{font-size:12px;color:#597361} @media(max-width:365px){section{font-size:12px;gap:5px}aside{font-size:11px}summary{gap:7px}}
 
@@ -81,7 +81,7 @@ let term='',editing=false
 const tabs=['Рецепты','Холодильник','Избранное','Настройки'],cats='Завтраки|Салаты|Закуски|Супы|Мясо|Птица|Рыба и морепродукты|Овощи|Гарниры|Выпечка|Десерты|Соусы|Прочее'.split('|')
 function persist(){if(drive)return scheduleBook();if(!db)return;let t=db.transaction('b','readwrite');t.objectStore('b').put(B,'state');t.onabort=warn}
 function warn(){$('#warn').textContent='Хранение недоступно. Скачайте резервную копию перед выходом.'}
-function start(){B.stock??=[];B.custom??=[];draw();checkCode();if(drive)refreshDates()}
+function start(){B.stock??=[];B.custom??=[];restoreListState();draw();scrollTo(0,history.state?.list?.y||0);openRecipeAddress();checkCode();if(drive)refreshDates()}
 try{let req=indexedDB.open(seed.recipes.length?'private158':'cookbook',1);req.onupgradeneeded=()=>req.result.createObjectStore('b');req.onerror=()=>{warn();start()};req.onsuccess=()=>{db=req.result;let r=db.transaction('b').objectStore('b').get('state');r.onsuccess=()=>{B=r.result||seed;const saved=db.transaction('b').objectStore('b').get('remember')
 saved.onerror=start
 saved.onsuccess=()=>{
@@ -170,6 +170,44 @@ return '<details open><summary data-action="show('+i+')">'+bookImage(r,true)+'<d
 }).join('')||'<p class=empty>Здесь пока нет блюд. Проверьте выбор продуктов и фильтры.</p>'}
 function favorite(i){let r=B.recipes[i];r.fav=!r.fav;persist();results()}
 let reading=null
+function listState(){
+ return {page,q,filter,cat,wanted,stock,arch,term,portionFilter,y:reading?.y??scrollY}
+}
+function restoreListState(){
+ const state=history.state?.list
+ if(state)({page,q,filter,cat,wanted,stock,arch,term,portionFilter}=state)
+}
+addEventListener('pagehide',()=>history.replaceState({...history.state,list:listState()},''))
+function recipeKey(r){
+ if(r.recipeKey)return r.recipeKey
+ const slug=String(r.title||'рецепт').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,64)
+ let hash=2166136261
+ for(const char of JSON.stringify([r.id,r.url,r.title,r.original,r.steps]))hash=Math.imul(hash^char.codePointAt(0),16777619)
+ return (slug||'рецепт')+'-'+(hash>>>0).toString(36)
+}
+function openRecipeAddress(){
+ if(!location.hash.startsWith('#recipe/'))return
+ const i=B.recipes.findIndex(r=>'#recipe/'+encodeURIComponent(recipeKey(r))===location.hash)
+ if(i>=0){show(i,true);return}
+ history.replaceState({list:listState()},'',location.pathname+location.search)
+ pop('Рецепт не найден','<p>В открытой книге этого рецепта нет. Проверьте, что открыта нужная книга.</p>')
+}
+function backToList(){
+ if(history.state?.fromList)return history.back()
+ history.replaceState({list:listState()},'',location.pathname+location.search)
+ returnList()
+}
+async function shareRecipe(i){
+ const r=B.recipes[i],base=baseOf(r)
+ let source=''
+ try{source=publicLink(r.url)}catch{}
+ const text=[r.title,base?'Порций в оригинале: '+base:'',r.original,r.steps,r.tips,source].filter(Boolean).join('\n\n')
+ if(navigator.share){
+  try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(text);alert('Рецепт скопирован. Его можно вставить в сообщение.')}
+ catch{prompt('Скопируйте рецепт для сообщения',text)}
+}
 function returnList(){
  if(!reading)return
  const y=reading.y
@@ -180,20 +218,27 @@ function returnList(){
  dlg.removeAttribute('aria-label')
  scrollTo(0,y)
 }
-addEventListener('popstate',()=>{if(reading)returnList()})
-dlg.addEventListener('close',()=>{if(reading&&!dlg.open)history.back()})
-dlg.addEventListener('keydown',e=>{if(reading&&e.key==='Escape'){e.preventDefault();history.back()}})
+addEventListener('popstate',()=>{if(reading)returnList();restoreListState();draw();scrollTo(0,history.state?.list?.y||0);openRecipeAddress()})
+dlg.addEventListener('close',()=>{if(reading&&!dlg.open)backToList()})
+dlg.addEventListener('keydown',e=>{if(reading&&e.key==='Escape'){e.preventDefault();backToList()}})
 function recipeActions(i,r){
  const action=(name,path,click,pressed)=>'<button aria-label="'+name+'" title="'+name+'" data-action="'+click+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg></button>'
  return action('Назад','M20 12H4m7-7-7 7 7 7','back()')+
+ action('Поделиться','M8 12l8-5m-8 5 8 5M7 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6','shareRecipe('+i+')')+
  action('Избранное','M12 21 3.6 12.5C-1 7 6 0 12 6.2 18 0 25 7 20.4 12.5Z','markFav('+i+')',!!r.fav)+
  action('Изменить','M3 21l1-5L17 3a2.83 2.83 0 0 1 4 4L8 20zM15 5l4 4','edit('+i+')')+
  action(r.hidden?'Вернуть':'Скрыть',r.hidden?'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0':'M3 3l18 18M9 5Q17 3 22 12l-3 4M6 7l-4 5q6 10 15 6M9 9a4 4 0 0 0 6 6','change('+i+',1)')+
  action('Удалить','M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7','change('+i+',2)')
 }
-function show(i){
- reading={y:scrollY}
- history.pushState({recipe:true},'')
+function show(i,restore=false){
+ if(!restore){
+  const r=B.recipes[i],key=recipeKey(r)
+  if(B.recipes.some(other=>other!==r&&recipeKey(other)===key)){r.recipeKey=key+'-'+crypto.randomUUID();persist()}
+  const list=listState()
+  history.replaceState({...history.state,list},'')
+  history.pushState({fromList:true,list},'','#recipe/'+encodeURIComponent(recipeKey(B.recipes[i])))
+ }
+ reading={y:history.state?.list?.y??scrollY}
  dlg.classList.add('reader')
  dlg.setAttribute('closedby','none')
  dlg.setAttribute('aria-label','Рецепт')
@@ -201,7 +246,7 @@ let r=B.recipes[i],a=esc
 dlg.innerHTML='<div class="bookbar"><div>'+recipeActions(i,r)+'</div><div id=recipeSync hidden role=status></div></div><div class="spread"><section>'+bookImage(r)+'<h1>'+a(r.title)+'</h1>'+(/^https:\/\//.test(r.url)?'<a href="'+a(r.url)+'" target=_blank rel=noopener>Источник ↗</a>':'')+'<p>'+a(r.time)+' · '+a(r.temperature)+'</p>'+(r.nutritionReview?'<p>КБЖУ до правок. Требуют проверки.</p>':'')+ (r.nutrition||[]).map(n=>'<p>'+a(n.basis)+' · '+a(n.kcal)+' ккал · Б '+a(n.proteinG)+' г · Ж '+a(n.fatG)+' г · У '+a(n.carbsG)+' г'+(n.source&&!/^автор\s*$/i.test(String(n.source).trim())?'<br>'+a(n.source):'')+(n.note&&!/^автор$/i.test(String(n.note).trim())?'<br>'+a(n.note):'')+'</p>').join('')+'<div id=singleYield class=yield></div></section><section><h2>Ингредиенты</h2><div id=serves></div><div id=totalYield class=yield aria-live=polite></div><div id=amount></div><h2>Приготовление</h2><div class=pre>'+a(r.steps)+'</div><p>'+a(r.tips)+'</p>'+'<nav>'+btn(r.done?'✓ Уже готовила':'Отметить приготовленным','change('+i+',0)')+'</nav><label>Мои заметки<textarea id=note>'+a(r.note)+'</textarea></label><p id=recipeStatus class=muted>'+a(r.category)+' · '+a(baseOf(r)||hint(r)?(r.status||'').replace(/\.? Порции неизвестны/i,''):r.status)+'</p></section></div>'
 dlg.showModal();dlg.scrollTop=0;refreshSync()
 
-$('#note').oninput=e=>{r.note=e.target.value;persist()};port(i,baseOf(r)?4:0)}
+$('#note').oninput=e=>{r.note=e.target.value;persist()};port(i,history.state?.portions??(baseOf(r)?4:0))}
 let portionFilter=''
 function baseOf(r){
  if(Number.isInteger(+r.base)&&+r.base>0)return +r.base
@@ -468,6 +513,7 @@ function displayYield(r,base,n){
  whole.innerHTML=notes.length?'<details><summary>'+label+'</summary><div>'+notes.map(t=>esc(t)).join(' ')+'</div></details>':label
 }
 function port(i,n){
+ if(reading)history.replaceState({...history.state,portions:n},'')
  const r=B.recipes[i],base=baseOf(r)
  let text=r.original,msg='Исходный состав'
  const control=(label,v)=>btn(label,'port('+i+','+v+')',v===n)
@@ -831,7 +877,7 @@ if(i>=0&&(data.original!==r.original||data.base!=(r.base??''))){
  data.one=data.four=null
  }
 }
-if(i<0)B.recipes.unshift(data);else Object.assign(r,data);persist();dlg.close();if(reading)draw();else go(0)}}
+if(i<0){data.recipeKey=recipeKey(data)+'-'+crypto.randomUUID();B.recipes.unshift(data)}else{data.recipeKey=recipeKey(r);Object.assign(r,data)};persist();dlg.close();if(reading)draw();else go(0)}}
 function parseText(){let lines=$('#paste').value.trim().split(/\n+/),f=$('#editor').elements;f.title.value=lines.shift()||'';let parts=lines.join('\n').split(/(?:способ приготовления|приготовление|готовим|инструкция)\s*:?/i);f.original.value=parts.shift().replace(/(ингредиенты|состав)\s*:?/i,'').trim();f.steps.value=parts.join('\n').trim();f.title.focus()}
 function priorCopy(){
  if(drive?.previous)return backup(drive.previous)
@@ -848,7 +894,7 @@ document.addEventListener('click',event=>{
  if(!el)return
  const spec=el.dataset.action
  const actions={go,edit,setupLoader,legend,guide,storageHelp,importCode,backup,priorCopy,view,customFood,toggleFood,hideFood,show,favorite,change,port,confirmSize,checkDrive,createFirstBook,chooseBook,takeHints,saveNow,syncAction,leaveBook,loginBook,privacy,
-  back:()=>history.back(),closeDialog:()=>dlg.close(),
+  shareRecipe,back:backToList,closeDialog:()=>dlg.close(),
   hiddenList:()=>{arch=true;draw()},doneList:()=>{go(0);filter=filters[8];draw()},
   flipFilter:i=>{filter=filter===filters[i]?0:filters[i];draw()},
   setWanted:v=>{stock=v;fridge()},editFoods:()=>{editing=!editing;fridge()},
